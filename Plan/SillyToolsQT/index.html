@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <link rel="stylesheet" href="/styles/index.css">
+        <title>Silly Tools :3</title>
+        <script>
+            let cats = {
+                "Home": {
+                    "text": "Hello World",
+                    "icon": "/imgs/icons/home.svg"
+                },
+                "Tools 1": {
+                    "tools": {
+                        "Tool 1": {
+                            "description": "Example tool 1",
+                            "path": "/tools/tools1/tool1.html"
+                        }
+                    },
+                    icon: "/imgs/icons/home.svg"
+                }
+            }
+
+            let currentCat;
+            let currentCatData;
+            let currentTool;
+            let toolSelectThing;
+
+            document.addEventListener("DOMContentLoaded", () => {
+                changeCat(Object.keys(cats)[0])
+                let sidebarCatList = "";
+
+                Object.keys(cats).forEach(cat => {
+                    sidebarCatList += `<div onclick="changeCat('${cat}')" class="sidebarCatItem"><p>${cat}</p></div>\n`
+                });
+
+                document.getElementById('sidebarToolSelect').innerHTML = sidebarCatList;
+            });
+
+            function changeTool(tool) {
+                currentTool = tool;
+                document.getElementById("mainContent").innerHTML = `<button onclick="changeCat('${currentCat}')">BACK</button><h1>${currentTool}</h1><iframe src='${currentCatData['tools'][currentTool]['path']}'></iframe>`;
+            }
+
+            function changeCat(cat) {
+                currentCat = cat;
+                currentCatData = cats[currentCat];
+                currentTool = null;
+
+                if (currentCatData["text"]) {
+                    document.getElementById("mainContent").innerHTML = `<h1>${currentCatData["text"]}</h1>`;
+                } else {
+                    if (currentCatData["tools"]){
+                        toolSelectThing = "";
+                        Object.entries(currentCatData["tools"]).forEach(([key, value]) => {
+                            toolSelectThing += `<div class='toolContainer'><h1 onclick="changeTool('${key}')">${key}</h1><p>${value['description']}</p></div>\n`
+                        })
+                        document.getElementById("mainContent").innerHTML = toolSelectThing;
+                    }
+                }
+            }
+        </script>
+    </head>
+    <body>
+        <div id="sidebar">
+            <h1>Silly Tools :3</h1>
+            <div id="sidebarToolSelect"></div>
+        </div>
+        <div id="mainContent"></div>
+    </body>
+</html>
