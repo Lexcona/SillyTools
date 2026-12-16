@@ -3,7 +3,7 @@ rich
 jsbeautifier
 requests
 requests[socks]
-dearpygui
+PySide6
 dnspython
 cryptography
 python-whois

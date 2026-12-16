@@ -1,448 +1,235 @@
-import dearpygui.dearpygui as dpg
+from Tools.Backend import Internet as backend
 
-import ColorPallets.Catpuccin.Mocha
-import Libs.General
-import Tools.Backend.Internet
+from .Schema import Action, Category, Field, Result, Row, Tool
 
-import themes
 
-def find_name_servers():
-    with dpg.group(horizontal=True):
-        dpg.add_input_text(
-            tag="internet.find_name_servers_domain_input",
-            hint="Domain",
-            width=300
-        )
-
-        #dpg.add_spacer(width=8)
-
-        dpg.add_button(
-            label="Find Nameservers",
-            callback=Tools.Backend.Internet.search_domain_nameservers,
-            user_data=None
-        )
-
-    dpg.add_spacer(height=12)
-
-    dpg.add_input_text(
-        default_value="",
-        tag="internet.find_name_servers_result_text",
-        multiline=True,
-        width=480,
-        height=185,
-        readonly=True
+def simple_tool(
+    tool_id: str,
+    name: str,
+    input_tag: str,
+    placeholder: str,
+    action_label: str,
+    run,
+    result_tag: str,
+    description: str = "",
+    width: int = 500,
+    height: int = 300,
+) -> Tool:
+    return Tool(
+        id=tool_id,
+        name=name,
+        description=description,
+        rows=[
+            Row(
+                fields=[Field(tag=input_tag, placeholder=placeholder, width=300)],
+                actions=[Action("run", action_label, run)],
+            )
+        ],
+        result=Result(tag=result_tag),
+        width=width,
+        height=height,
     )
 
-    themes.set_colored_result("internet.find_name_servers_result_text", themes.default_result_text, "Mauve")
 
-def find_cert_domains():
-    with dpg.group(horizontal=True):
-        dpg.add_input_text(
-            tag="internet.find_cert_domains_ip_address_input",
-            hint="IP Address/Domain",
-            width=300
-        )
-
-        #dpg.add_spacer(width=8)
-
-        dpg.add_button(
-            label="Find Domains",
-            callback=Tools.Backend.Internet.ip_cert_lookup,
-            user_data=None
-        )
-
-    dpg.add_spacer(height=12)
-
-    dpg.add_input_text(
-        default_value="",
-        tag="internet.find_cert_domains_result_text",
-        multiline=True,
-        width=480,
-        height=185,
-        readonly=True
-    )
-
-    themes.set_colored_result("internet.find_cert_domains_result_text", themes.default_result_text, "Mauve")
-
-def domain_to_ip():
-    with dpg.group(horizontal=True):
-        dpg.add_input_text(
-            tag="internet.domain_to_ip_domain_input",
-            hint="Domain",
-            width=300
-        )
-
-        #dpg.add_spacer(width=8)
-
-        dpg.add_button(
-            label="Dump DNS",
-            callback=Tools.Backend.Internet.dns_dump,
-            user_data=None
-        )
-
-    dpg.add_spacer(height=12)
-
-    dpg.add_input_text(
-        default_value="",
-        tag="internet.domain_to_ip_result_text",
-        multiline=True,
-        width=480,
-        height=185,
-        readonly=True
-    )
-
-    themes.set_colored_result("internet.domain_to_ip_result_text", themes.default_result_text, "Mauve")
-
-def site_mapper():
-    with dpg.group(horizontal=True):
-        dpg.add_input_text(
-            tag="internet.site_mapper_domain_input",
-            hint="Domain",
-            width=300
-        )
-
-        #dpg.add_spacer(width=8)
-
-        dpg.add_button(
-            label="Map Site",
-            callback=Tools.Backend.Internet.site_mapper,
-            user_data=None
-        )
-
-    dpg.add_spacer(height=12)
-
-    dpg.add_input_text(
-        default_value="",
-        tag="internet.site_mapper_result_text",
-        multiline=True,
-        width=480,
-        height=185,
-        readonly=True
-    )
-
-    themes.set_colored_result("internet.site_mapper_result_text", themes.default_result_text, "Mauve")
-
-def site_dump():
-    with dpg.group(horizontal=True):
-        dpg.add_input_text(
-            tag="internet.site_dump_url_input",
-            hint="Domain",
-            width=300
-        )
-
-        dpg.add_button(
-            label="Dump Site",
-            callback=Tools.Backend.Internet.site_dump,
-            user_data=None
-        )
-
-    with dpg.group(horizontal=True):
-        dpg.add_input_text(
-            tag="internet.site_dump_dir_input",
-            hint="Output folder",
-            width=300
-        )
-
-        dpg.add_file_dialog(
-            directory_selector=True,
-            show=False,
-            callback=Libs.General.dir_callback,
-            tag="internet.site_dump_dir_dialog",
-            user_data="internet.site_dump_dir_input"
-        )
-
-        dpg.add_button(label="Select Folder", callback=lambda: dpg.show_item("internet.site_dump_dir_dialog"))
-
-    dpg.add_spacer(height=12)
-
-    dpg.add_input_text(
-        default_value="",
-        tag="internet.site_dump_result_text",
-        multiline=True,
-        width=480,
-        height=185,
-        readonly=True
-    )
-
-    themes.set_colored_result("internet.site_dump_result_text", themes.default_result_text, "Mauve")
-
-def tag_dumper():
-    with dpg.group(horizontal=True):
-        dpg.add_input_text(
-            tag="internet.tag_dumper_url_input",
-            hint="URL",
-            width=300
-        )
-
-        #dpg.add_spacer(width=8)
-
-        dpg.add_button(
-            label="Dump Tags",
-            callback=Tools.Backend.Internet.tag_dumper,
-            user_data=None
-        )
-
-    with dpg.group(horizontal=True):
-        dpg.add_input_text(
-            tag="internet.tag_dumper_output_input",
-            hint="Directory",
-            width=300
-        )
-
-        dpg.add_file_dialog(
-            directory_selector=True,
-            show=False,
-            callback=Libs.General.dir_callback,
-            tag="internet.tag_dumper_dir_dialog",
-            user_data="internet.tag_dumper_output_input"
-        )
-
-        #dpg.add_spacer(width=8)
-        dpg.add_button(label="Select Folder", callback=lambda: dpg.show_item("internet.tag_dumper_dir_dialog"))
-
-    dpg.add_spacer(height=12)
-
-    dpg.add_input_text(
-        default_value="",
-        tag="internet.tag_dumper_result_text",
-        multiline=True,
-        width=480,
-        height=185,
-        readonly=True
-    )
-
-    themes.set_colored_result("internet.tag_dumper_result_text", themes.default_result_text, "Mauve")
-
-def method_scanner():
-    with dpg.group(horizontal=True):
-        dpg.add_input_text(
-            tag="internet.method_scanner_url_input",
-            hint="URL",
-            width=300
-        )
-
-        #dpg.add_spacer(width=8)
-
-        dpg.add_button(
-            label="Find Methods",
-            callback=Tools.Backend.Internet.method_scanner,
-            user_data=None
-        )
-
-    dpg.add_spacer(height=12)
-
-    dpg.add_input_text(
-        default_value="",
-        tag="internet.method_scanner_result_text",
-        multiline=True,
-        width=480,
-        height=185,
-        readonly=True
-    )
-
-    themes.set_colored_result("internet.method_scanner_result_text", themes.default_result_text, "Mauve")
-
-def url_checker():
-    dpg.add_input_text(
-        tag="internet.url_checker_urls_input",
-        hint="URLs",
-        multiline=True,
-        width=480,
-        height=185,
-    )
-
-        #dpg.add_spacer(width=8)
-
-    dpg.add_button(
-        label="Check URLS",
-        callback=Tools.Backend.Internet.url_checker,
-        user_data=None,
-        width=480,
-    )
-
-    dpg.add_spacer(height=12)
-
-    dpg.add_input_text(
-        default_value="",
-        tag="internet.url_checker_result_text",
-        multiline=True,
-        width=480,
-        height=185,
-        readonly=True
-    )
-
-    themes.set_colored_result("internet.url_checker_result_text", themes.default_result_text, "Mauve")
-
-def website_info():
-    with dpg.group(horizontal=True):
-        dpg.add_input_text(
-            tag="internet.website_info_url_input",
-            hint="URL",
-            width=300
-        )
-
-        #dpg.add_spacer(width=8)
-
-        dpg.add_button(
-            label="Find Info",
-            callback=Tools.Backend.Internet.website_info,
-            user_data=None
-        )
-
-    dpg.add_spacer(height=12)
-
-    dpg.add_input_text(
-        default_value="",
-        tag="internet.website_info_result_text",
-        multiline=True,
-        width=480,
-        height=185,
-        readonly=True
-    )
-
-    themes.set_colored_result("internet.website_info_result_text", themes.default_result_text, "Mauve")
-
-def whois_search():
-    with dpg.group(horizontal=True):
-        dpg.add_input_text(
-            tag="internet.whois_search_domain_input",
-            hint="Domain",
-            width=300
-        )
-
-        #dpg.add_spacer(width=8)
-
-        dpg.add_button(
-            label="Lookup Domain",
-            callback=Tools.Backend.Internet.whois_search,
-            user_data=None
-        )
-
-    dpg.add_spacer(height=12)
-
-    dpg.add_input_text(
-        default_value="",
-        tag="internet.whois_search_result_text",
-        multiline=True,
-        width=480,
-        height=185,
-        readonly=True
-    )
-
-    themes.set_colored_result("internet.whois_search_result_text", themes.default_result_text, "Mauve")
-
-def email_scrapper():
-    with dpg.group(horizontal=True):
-        dpg.add_input_text(
-            tag="internet.email_scrapper_url_input",
-            hint="URL",
-            width=300
-        )
-
-        #dpg.add_spacer(width=8)
-
-        dpg.add_button(
-            label="Scrape Emails",
-            callback=Tools.Backend.Internet.email_scrapper,
-            user_data=None
-        )
-
-    dpg.add_spacer(height=12)
-
-    dpg.add_input_text(
-        default_value="",
-        tag="internet.email_scrapper_result_text",
-        multiline=True,
-        width=480,
-        height=185,
-        readonly=True
-    )
-
-    themes.set_colored_result("internet.email_scrapper_result_text", themes.default_result_text, "Mauve")
-
-def get_robots_txt():
-    with dpg.group(horizontal=True):
-        dpg.add_input_text(
-            tag="internet.get_robots_txt_url_input",
-            hint="URL",
-            width=300
-        )
-
-        #dpg.add_spacer(width=8)
-
-        dpg.add_button(
-            label="Scrape Emails",
-            callback=Tools.Backend.Internet.get_robots_txt,
-            user_data=None
-        )
-
-    dpg.add_spacer(height=12)
-
-    dpg.add_input_text(
-        default_value="",
-        tag="internet.get_robots_txt_result_text",
-        multiline=True,
-        width=480,
-        height=185,
-        readonly=True
-    )
-
-    themes.set_colored_result("internet.get_robots_txt_result_text", themes.default_result_text, "Mauve")
-
-def get_all_cert_data():
-    with dpg.group(horizontal=True):
-        dpg.add_input_text(
-            tag="internet.get_all_cert_data_domain_input",
-            hint="Domain",
-            width=300
-        )
-
-        #dpg.add_spacer(width=8)
-
-        dpg.add_button(
-            label="Get Certs",
-            callback=Tools.Backend.Internet.get_all_cert_data,
-            user_data=None
-        )
-
-    dpg.add_spacer(height=12)
-
-    dpg.add_input_text(
-        default_value="",
-        tag="internet.get_all_cert_data_result_text",
-        multiline=True,
-        width=480,
-        height=185,
-        readonly=True
-    )
-
-    themes.set_colored_result("internet.get_all_cert_data_result_text", themes.default_result_text, "Mauve")
-
-def get_current_cert_data():
-    with dpg.group(horizontal=True):
-        dpg.add_input_text(
-            tag="internet.get_current_cert_data_domain_input",
-            hint="Domain",
-            width=300
-        )
-
-        #dpg.add_spacer(width=8)
-
-        dpg.add_button(
-            label="Get Certs",
-            callback=Tools.Backend.Internet.get_current_cert_data,
-            user_data=None
-        )
-
-    dpg.add_spacer(height=12)
-
-    dpg.add_input_text(
-        default_value="",
-        tag="internet.get_current_cert_data_result_text",
-        multiline=True,
-        width=480,
-        height=185,
-        readonly=True
-    )
-
-    themes.set_colored_result("internet.get_current_cert_data_result_text", themes.default_result_text, "Mauve")
+CATEGORY = Category(
+    name="Internet",
+    tools=[
+        simple_tool(
+            "internet.find_name_servers",
+            "Get Domain Nameservers",
+            "internet.find_name_servers_domain_input",
+            "Domain",
+            "Find Nameservers",
+            backend.search_domain_nameservers,
+            "internet.find_name_servers_result_text",
+            description="List the nameservers a domain is using.",
+        ),
+        simple_tool(
+            "internet.find_cert_domains",
+            "Connected Domain Finder (Certs)",
+            "internet.find_cert_domains_ip_address_input",
+            "IP Address/Domain",
+            "Find Domains",
+            backend.ip_cert_lookup,
+            "internet.find_cert_domains_result_text",
+            description="Find other domains that share a TLS certificate.",
+        ),
+        simple_tool(
+            "internet.domain_to_ip",
+            "DNS Dump",
+            "internet.domain_to_ip_domain_input",
+            "Domain",
+            "Dump DNS",
+            backend.dns_dump,
+            "internet.domain_to_ip_result_text",
+            description="Dump the DNS records for a domain.",
+        ),
+        simple_tool(
+            "internet.site_mapper",
+            "Site Mapper",
+            "internet.site_mapper_domain_input",
+            "Domain",
+            "Map Site",
+            backend.site_mapper,
+            "internet.site_mapper_result_text",
+            description="Crawl a site and map out its pages.",
+        ),
+        Tool(
+            id="internet.site_dump",
+            name="Site Dumper",
+            description="Download a copy of a site to a local folder.",
+            rows=[
+                Row(
+                    fields=[
+                        Field(
+                            tag="internet.site_dump_url_input",
+                            placeholder="Domain",
+                            width=300,
+                        )
+                    ],
+                    actions=[Action("run", "Dump Site", backend.site_dump)],
+                ),
+                Row(
+                    fields=[
+                        Field(
+                            tag="internet.site_dump_dir_input",
+                            placeholder="Output folder",
+                            kind="folder",
+                            width=300,
+                        )
+                    ]
+                ),
+            ],
+            result=Result(tag="internet.site_dump_result_text"),
+            width=490,
+            height=350,
+        ),
+        Tool(
+            id="internet.tag_dumper",
+            name="Tag Dumper",
+            description="Save pages that contain a specific HTML tag.",
+            rows=[
+                Row(
+                    fields=[
+                        Field(
+                            tag="internet.tag_dumper_url_input",
+                            placeholder="URL",
+                            width=300,
+                        )
+                    ],
+                    actions=[Action("run", "Dump Tags", backend.tag_dumper)],
+                ),
+                Row(
+                    fields=[
+                        Field(
+                            tag="internet.tag_dumper_output_input",
+                            placeholder="Directory",
+                            kind="folder",
+                            width=300,
+                        )
+                    ]
+                ),
+            ],
+            result=Result(tag="internet.tag_dumper_result_text"),
+        ),
+        simple_tool(
+            "internet.method_scanner",
+            "Method Scanner",
+            "internet.method_scanner_url_input",
+            "URL",
+            "Find Methods",
+            backend.method_scanner,
+            "internet.method_scanner_result_text",
+            description="Check which HTTP methods a URL accepts.",
+        ),
+        Tool(
+            id="internet.url_checker",
+            name="URL Checker",
+            description="Check a list of URLs for status codes and issues.",
+            rows=[
+                Row(
+                    fields=[
+                        Field(
+                            tag="internet.url_checker_urls_input",
+                            placeholder="URLs",
+                            kind="multiline",
+                            width=480,
+                            height=185,
+                        )
+                    ]
+                ),
+                Row(
+                    actions=[
+                        Action(
+                            "run",
+                            "Check URLS",
+                            backend.url_checker,
+                            full_width=True,
+                        )
+                    ]
+                ),
+            ],
+            result=Result(tag="internet.url_checker_result_text"),
+        ),
+        simple_tool(
+            "internet.website_info",
+            "Website Info",
+            "internet.website_info_url_input",
+            "URL",
+            "Find Info",
+            backend.website_info,
+            "internet.website_info_result_text",
+            description="Gather headers, title and basic info about a site.",
+        ),
+        simple_tool(
+            "internet.whois_search",
+            "WHOIS Search",
+            "internet.whois_search_domain_input",
+            "Domain",
+            "Lookup Domain",
+            backend.whois_search,
+            "internet.whois_search_result_text",
+            description="Look up the registration details for a domain.",
+        ),
+        simple_tool(
+            "internet.email_scrapper",
+            "Email Scrapper",
+            "internet.email_scrapper_url_input",
+            "URL",
+            "Scrape Emails",
+            backend.email_scrapper,
+            "internet.email_scrapper_result_text",
+            description="Extract email addresses found on a page.",
+        ),
+        simple_tool(
+            "internet.get_robots_txt",
+            "Grab Robots.txt",
+            "internet.get_robots_txt_url_input",
+            "URL",
+            "Get Robots.txt",
+            backend.get_robots_txt,
+            "internet.get_robots_txt_result_text",
+            description="Fetch a site's robots.txt file.",
+        ),
+        simple_tool(
+            "internet.get_all_cert_data",
+            "Get All Cert Data (crt.sh)",
+            "internet.get_all_cert_data_domain_input",
+            "Domain",
+            "Get Certs",
+            backend.get_all_cert_data,
+            "internet.get_all_cert_data_result_text",
+            description="Pull every certificate crt.sh has for a domain.",
+        ),
+        simple_tool(
+            "internet.get_current_cert_data",
+            "Get Current Cert Data",
+            "internet.get_current_cert_data_domain_input",
+            "Domain",
+            "Get Certs",
+            backend.get_current_cert_data,
+            "internet.get_current_cert_data_result_text",
+            description="Fetch the current TLS certificate for a domain.",
+        ),
+    ],
+)

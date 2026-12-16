@@ -6,7 +6,6 @@ import ctypes
 import platform
 
 from Libs.ConfigManager import ConfigManager
-import dearpygui.dearpygui as dpg
 
 config = ConfigManager()
 
@@ -52,10 +51,7 @@ def replace_placeholders(text:str, vars:dict):
         text = text.replace("["+key+"]", value)
     return text
 
-def dir_callback(sender, app_data, user_data):
-    dpg.set_value(user_data, app_data["file_path_name"])
-
-# pyinstaller makes dpg go stupid
+# pyinstaller makes resource paths go stupid
 def resource_path(relative_path: str) -> str:
     if getattr(sys, 'frozen', False):
         base_path = sys._MEIPASS

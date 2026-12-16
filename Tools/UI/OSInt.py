@@ -1,126 +1,91 @@
-import dearpygui.dearpygui as dpg
+from Tools.Backend import OSInt as backend
 
-import ColorPallets.Catpuccin.Mocha
-import Tools.Backend.OSInt
+from .Schema import Action, Category, Field, Result, Row, Tool
 
-import themes
+git_types = ["GitHub", "GitLab"]
 
-def git_email_search():
-    git_types = [
-        "GitHub",
-        "GitLab"
-    ]
-
-    with dpg.group(horizontal=True):
-        dpg.add_input_text(
-            tag="osint.git_email_search_input",
-            hint="Username/URL",
-            width=300
-        )
-
-        #dpg.add_spacer(width=8)
-
-        dpg.add_button(
-            label="Find Emails",
-            callback=Tools.Backend.OSInt.search_emails_callback,
-            user_data=None
-        )
-    dpg.add_listbox(git_types, default_value=git_types[0], tag="osint.git_email_search_type")
-
-    dpg.add_spacer(height=12)
-
-    dpg.add_input_text(
-        default_value="",
-        tag="osint.git_email_search_input_result_text",
-        multiline=True,
-        width=480,
-        height=185,
-        readonly=True
-    )
-
-    themes.set_colored_result("osint.git_email_search_input_result_text", themes.default_result_text, "Mauve")
-
-def ip_lookup():
-    with dpg.group(horizontal=True):
-        dpg.add_input_text(
-            tag="osint.ip_lookup_ip_input",
-            hint="IP Address",
-            width=300
-        )
-
-        #dpg.add_spacer(width=8)
-
-        dpg.add_button(
-            label="Lookup IP",
-            callback=Tools.Backend.OSInt.ip_lookup,
-            user_data=None
-        )
-
-    dpg.add_spacer(height=12)
-
-    dpg.add_input_text(
-        default_value="",
-        tag="osint.ip_lookup_result_text",
-        multiline=True,
-        width=480,
-        height=185,
-        readonly=True
-    )
-    themes.set_colored_result("osint.ip_lookup_result_text", themes.default_result_text, "Mauve")
-
-def username_search():
-
-    dpg.add_input_text(
-        tag="osint.username_search_username_input",
-        hint="Username",
-        width=480,
-        height=185,
-        multiline=True
-    )
-
-    dpg.add_button(
-        label="Lookup Username",
-        callback=Tools.Backend.OSInt.username_search,
-        user_data=None,
-        width=480
-    )
-
-    dpg.add_spacer(height=12)
-
-    dpg.add_input_text(
-        default_value="",
-        tag="osint.username_search_result_text",
-        multiline=True,
-        width=480,
-        height=185,
-        readonly=True
-    )
-    themes.set_colored_result("osint.username_search_result_text", themes.default_result_text, "Mauve")
-
-def email_search():
-    with dpg.group(horizontal=True):
-        dpg.add_input_text(
-            tag="osint.email_search_email_input",
-            hint="Email",
-            width=300
-        )
-
-        #dpg.add_spacer(width=8)
-
-        dpg.add_button(
-            label="Lookup Email",
-            callback=Tools.Backend.OSInt.email_lookup,
-            user_data=None
-        )
-
-    dpg.add_spacer(height=12)
-
-    dpg.add_input_text(
-        default_value="",
-        tag="osint.email_search_email_input",
-        multiline=True,
-        width=480,
-        height=185,
-        readonly=True
-    )
-    themes.set_colored_result("osint.email_search_result_text", themes.default_result_text, "Mauve")
+CATEGORY = Category(
+    name="OSInt",
+    tools=[
+        Tool(
+            id="osint.git_email_search",
+            name="Git Email Search",
+            description="Find public email addresses linked to a GitHub or GitLab account.",
+            rows=[
+                Row(
+                    fields=[
+                        Field(
+                            tag="osint.git_email_search_input",
+                            placeholder="Username/URL",
+                            width=300,
+                        )
+                    ],
+                    actions=[
+                        Action("find", "Find Emails", backend.search_emails),
+                    ],
+                ),
+                Row(
+                    fields=[
+                        Field(
+                            tag="osint.git_email_search_type",
+                            kind="combo",
+                            options=git_types,
+                            initial=git_types[0],
+                            width=300,
+                        )
+                    ]
+                ),
+            ],
+            result=Result(tag="osint.git_email_search_input_result_text"),
+        ),
+        Tool(
+            id="osint.ip_lookup",
+            name="IP Lookup",
+            description="Get geolocation and network details for an IP address.",
+            rows=[
+                Row(
+                    fields=[
+                        Field(
+                            tag="osint.ip_lookup_ip_input",
+                            placeholder="IP Address",
+                            width=300,
+                        )
+                    ],
+                    actions=[
+                        Action("find", "Lookup IP", backend.ip_lookup),
+                    ],
+                )
+            ],
+            result=Result(tag="osint.ip_lookup_result_text"),
+        ),
+        Tool(
+            id="osint.username_search",
+            name="Username Search",
+            description="Check where a username shows up across popular sites.",
+            rows=[
+                Row(
+                    fields=[
+                        Field(
+                            tag="osint.username_search_username_input",
+                            placeholder="Username",
+                            kind="multiline",
+                            width=480,
+                            height=185,
+                        )
+                    ]
+                ),
+                Row(
+                    actions=[
+                        Action(
+                            "find",
+                            "Lookup Username",
+                            backend.username_search,
+                            full_width=True,
+                        )
+                    ]
+                ),
+            ],
+            result=Result(tag="osint.username_search_result_text"),
+        ),
+    ],
+)

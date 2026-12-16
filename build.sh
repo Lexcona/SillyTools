@@ -18,6 +18,7 @@ python3 -m PyInstaller \
   --name "SillyTools" \
   --add-data "${PROJECT_ROOT}/Assets:Assets" \
   --add-data "${PROJECT_ROOT}/Fonts:Fonts" \
+  --add-data "${PROJECT_ROOT}/qml:qml" \
   --windowed \
   --icon "${PROJECT_ROOT}/Assets/icon.png" \
   "${PROJECT_ROOT}/main.py"
@@ -37,6 +38,7 @@ wine "$WINE_PYTHON" -m PyInstaller \
   --name "SillyTools" \
   --add-data "${PROJECT_ROOT}/Assets;Assets" \
   --add-data "${PROJECT_ROOT}/Fonts;Fonts" \
+  --add-data "${PROJECT_ROOT}/qml;qml" \
   --windowed \
   --icon "${PROJECT_ROOT}/Assets/icon.png" \
   "${PROJECT_ROOT}/main.py"

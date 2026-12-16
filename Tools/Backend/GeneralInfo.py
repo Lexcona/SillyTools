@@ -1,14 +1,13 @@
 import requests
 
-import dearpygui.dearpygui as dpg
-
 import themes
+from Libs.UI import ui
 from Libs.Wrappers import Mojang
 
 def minecraft_lookup():
     result_text = "generalInfo.minecraft_lookup_result_text"
 
-    username = dpg.get_value("generalInfo.minecraft_lookup_username_input").strip()
+    username = ui.get_value("generalInfo.minecraft_lookup_username_input").strip()
 
     if not username:
         themes.set_colored_result(result_text, "you kinda forgot the username...", "Red")

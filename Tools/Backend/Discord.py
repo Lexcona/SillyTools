@@ -1,6 +1,5 @@
-import dearpygui.dearpygui as dpg
-
 import themes
+from Libs.UI import ui
 
 from Libs.Wrappers import DiscordWebhook
 
@@ -8,7 +7,7 @@ from Vars.General import console, default_error_result_text
 
 def get_webhook_info():
     result_thing = "discord.discord_webhook_manager_result_text"
-    url = dpg.get_value("discord.discord_webhook_manager_url_input").strip()
+    url = ui.get_value("discord.discord_webhook_manager_url_input").strip()
     if not url:
         themes.set_colored_result(result_thing, "you kinda forgot the url...", "Red")
         return
@@ -32,12 +31,12 @@ def get_webhook_info():
 
 def send_webhook_message():
     result_thing = "discord.discord_webhook_manager_result_text"
-    url = dpg.get_value("discord.discord_webhook_manager_url_input").strip()
+    url = ui.get_value("discord.discord_webhook_manager_url_input").strip()
     if not url:
         themes.set_colored_result(result_thing, "you kinda forgot the url...", "Red")
         return
 
-    message = dpg.get_value("discord.discord_webhook_manager_message_input").strip()
+    message = ui.get_value("discord.discord_webhook_manager_message_input").strip()
     if not message:
         themes.set_colored_result(result_thing, "you kinda forgot the message...", "Red")
         return
@@ -54,14 +53,14 @@ def send_webhook_message():
 
 def edit_webhook():
     result_thing = "discord.discord_webhook_manager_result_text"
-    url = dpg.get_value("discord.discord_webhook_manager_url_input").strip()
+    url = ui.get_value("discord.discord_webhook_manager_url_input").strip()
     if not url:
         themes.set_colored_result(result_thing, "you kinda forgot the url...", "Red")
         return
 
-    name = dpg.get_value("discord.discord_webhook_manager_name_input").strip()
-    avatar = dpg.get_value("discord.discord_webhook_manager_avatar_input").strip()
-    channel_id = dpg.get_value("discord.discord_webhook_manager_channel_input").strip()
+    name = ui.get_value("discord.discord_webhook_manager_name_input").strip()
+    avatar = ui.get_value("discord.discord_webhook_manager_avatar_input").strip()
+    channel_id = ui.get_value("discord.discord_webhook_manager_channel_input").strip()
     if not name and not avatar and not channel_id:
         themes.set_colored_result(result_thing, "you kinda forgot the stuff...", "Red")
         return
@@ -85,7 +84,7 @@ def edit_webhook():
 
 def delete_webhook():
     result_thing = "discord.discord_webhook_manager_result_text"
-    url = dpg.get_value("discord.discord_webhook_manager_url_input").strip()
+    url = ui.get_value("discord.discord_webhook_manager_url_input").strip()
     if not url:
         themes.set_colored_result(result_thing, "you kinda forgot the url...", "Red")
         return

@@ -1,83 +1,88 @@
-import dearpygui.dearpygui as dpg
+from Tools.Backend import Discord as backend
 
-import ColorPallets.Catpuccin.Mocha
-import Tools.Backend.Discord
+from .Schema import Action, Category, Field, Result, Row, Tool
 
-import themes
-
-def discord_webhook_manager():
-    with dpg.group(horizontal=True):
-        dpg.add_input_text(
-            tag="discord.discord_webhook_manager_url_input",
-            hint="URL",
-            width=450
+# Kept out of the default category list, just like the DearPyGui version.
+CATEGORY = Category(
+    name="Discord",
+    tools=[
+        Tool(
+            id="discord.discord_webhook_manager",
+            name="Discord Webhook Manager",
+            description="Get, edit, send to and delete Discord webhooks.",
+            rows=[
+                Row(
+                    fields=[
+                        Field(
+                            tag="discord.discord_webhook_manager_url_input",
+                            placeholder="URL",
+                            width=450,
+                        )
+                    ]
+                ),
+                Row(
+                    actions=[
+                        Action(
+                            "get_info",
+                            "Get Webhook Info",
+                            backend.get_webhook_info,
+                            full_width=True,
+                        )
+                    ]
+                ),
+                Row(
+                    fields=[
+                        Field(
+                            tag="discord.discord_webhook_manager_message_input",
+                            placeholder="Message",
+                            width=325,
+                        )
+                    ],
+                    actions=[
+                        Action(
+                            "send",
+                            "Send Message",
+                            backend.send_webhook_message,
+                        )
+                    ],
+                ),
+                Row(
+                    fields=[
+                        Field(
+                            tag="discord.discord_webhook_manager_name_input",
+                            placeholder="Name",
+                            width=103,
+                        ),
+                        Field(
+                            tag="discord.discord_webhook_manager_avatar_input",
+                            placeholder="URL",
+                            width=103,
+                        ),
+                        Field(
+                            tag="discord.discord_webhook_manager_channel_input",
+                            placeholder="Channel ID",
+                            width=103,
+                        ),
+                    ],
+                    actions=[
+                        Action("edit", "Edit Webhook", backend.edit_webhook)
+                    ],
+                ),
+                Row(
+                    actions=[
+                        Action(
+                            "delete",
+                            "Delete Webhook",
+                            backend.delete_webhook,
+                            full_width=True,
+                        )
+                    ]
+                ),
+            ],
+            result=Result(
+                tag="discord.discord_webhook_manager_result_text",
+                height=185,
+            ),
         )
-
-    dpg.add_spacer(height=12)
-
-    dpg.add_button(
-        label="Get Webhook Info",
-        callback=Tools.Backend.Discord.get_webhook_info,
-        user_data=None,
-        width=450
-    )
-
-    with dpg.group(horizontal=True):
-        dpg.add_input_text(
-            tag="discord.discord_webhook_manager_message_input",
-            hint="Message",
-            width=325
-        )
-
-        #dpg.add_spacer(width=8)
-
-        dpg.add_button(
-            label="Send Message",
-            callback=Tools.Backend.Discord.send_webhook_message,
-            user_data=None
-        )
-
-    with dpg.group(horizontal=True):
-        dpg.add_input_text(
-            tag="discord.discord_webhook_manager_name_input",
-            hint="Name",
-            width=103
-        )
-
-        dpg.add_input_text(
-            tag="discord.discord_webhook_manager_avatar_input",
-            hint="URL",
-            width=103
-        )
-
-        dpg.add_input_text(
-            tag="discord.discord_webhook_manager_channel_input",
-            hint="Channel ID",
-            width=103
-        )
-
-        #dpg.add_spacer(width=8)
-
-        dpg.add_button(
-            label="Edit Webhook",
-            callback=Tools.Backend.Discord.edit_webhook,
-            user_data=None
-        )
-
-    dpg.add_button(
-        label="Delete Webhook",
-        callback=Tools.Backend.Discord.get_webhook_info,
-        user_data=None,
-        width=450
-    )
-
-    dpg.add_input_text(
-        default_value="",
-        tag="discord.discord_webhook_manager_result_text",
-        multiline=True,
-        width=450,
-        height=185,
-        readonly=True
-    )
-
-    themes.set_colored_result("discord.discord_webhook_manager_result_text",themes.default_result_text, "Mauve")
+    ],
+)

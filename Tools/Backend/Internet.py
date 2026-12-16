@@ -13,7 +13,6 @@ import concurrent.futures
 from collections import deque
 from queue import Queue, Empty
 
-import dearpygui.dearpygui as dpg
 import dns.resolver
 import jsbeautifier
 import requests
@@ -27,6 +26,7 @@ import Libs.General
 import Libs.Networking
 
 import themes
+from Libs.UI import ui
 
 from cryptography import x509
 from cryptography.x509.oid import NameOID, ExtensionOID
@@ -35,10 +35,10 @@ from Libs.ConfigManager import config
 
 from Vars.General import console, default_error_result_text
 
-def search_domain_nameservers(sender, app_data, user_data):
+def search_domain_nameservers():
     result_text = "internet.find_name_servers_result_text"
 
-    domain = dpg.get_value("internet.find_name_servers_domain_input").strip()
+    domain = ui.get_value("internet.find_name_servers_domain_input").strip()
 
     if not domain:
         themes.set_colored_result(result_text, "you kinda forgot the domain...", "Red")
@@ -58,9 +58,9 @@ def search_domain_nameservers(sender, app_data, user_data):
             console.print(e, style="red")
             themes.set_colored_result(result_text, default_error_result_text, "Red")
 
-def ip_cert_lookup(sender, app_data, user_data):
+def ip_cert_lookup():
     result_text = "internet.find_cert_domains_result_text"
-    ip_addr = dpg.get_value("internet.find_cert_domains_ip_address_input").strip()
+    ip_addr = ui.get_value("internet.find_cert_domains_ip_address_input").strip()
     if not ip_addr:
         themes.set_colored_result(result_text, "you kinda forgot the ip address...", "Red")
         return
@@ -129,9 +129,9 @@ def ip_cert_lookup(sender, app_data, user_data):
 
     themes.set_colored_result(result_text, f"found {len(san_domains)} domains on {ip_addr}:{port} :3\n\ncommon: {common_name}\nothers:\n{'\n'.join(san_domains)}", "Mauve")
 
-def dns_dump(sender, app_data, user_data):
+def dns_dump():
     result_text = "internet.domain_to_ip_result_text"
-    domain = dpg.get_value("internet.domain_to_ip_domain_input").strip()
+    domain = ui.get_value("internet.domain_to_ip_domain_input").strip()
     if not domain:
         themes.set_colored_result(result_text, "you kinda forgot the domain...", "Red")
         return
@@ -1007,10 +1007,10 @@ def crawl_site(start_url, timeout=10, max_threads=16, progress=None):
         "start_url": start_url,
     }
 
-def site_mapper(sender, app_data, user_data):
+def site_mapper():
     result_widget = "internet.site_mapper_result_text"
 
-    url = dpg.get_value("internet.site_mapper_domain_input").strip()
+    url = ui.get_value("internet.site_mapper_domain_input").strip()
     if not url:
         themes.set_colored_result(result_widget, "you kinda forgot the url...", "Red")
         return
@@ -1030,15 +1030,15 @@ def site_mapper(sender, app_data, user_data):
         "Mauve",
     )
 
-def site_dump(sender, app_data, user_data):
+def site_dump():
     result_widget = "internet.site_dump_result_text"
-    output_dir = dpg.get_value("internet.site_dump_dir_input").strip()
+    output_dir = ui.get_value("internet.site_dump_dir_input").strip()
 
     if not output_dir:
         themes.set_colored_result(result_widget, "pick an output folder first...", "Red")
         return
 
-    url = dpg.get_value("internet.site_dump_url_input").strip()
+    url = ui.get_value("internet.site_dump_url_input").strip()
     if not url:
         themes.set_colored_result(result_widget, "you kinda forgot the url...", "Red")
         return
@@ -1156,7 +1156,7 @@ def site_dump(sender, app_data, user_data):
 def tag_dumper():
     result_text = "internet.tag_dumper_result_text"
 
-    url = dpg.get_value("internet.tag_dumper_url_input").strip()
+    url = ui.get_value("internet.tag_dumper_url_input").strip()
     if not url:
         themes.set_colored_result(result_text, "you kinda forgot the url...", "Red")
         return
@@ -1166,7 +1166,7 @@ def tag_dumper():
         themes.set_colored_result(result_text, "no real url :(", "Red")
         return
 
-    output = dpg.get_value("internet.tag_dumper_output_input").strip()
+    output = ui.get_value("internet.tag_dumper_output_input").strip()
     if not output:
         output = f"./export/tag_dumper/{url.split('://')[-1].replace('/', '_')}"
 
@@ -1216,7 +1216,7 @@ def tag_dumper():
 def method_scanner():
     result_text = "internet.method_scanner_result_text"
 
-    url = dpg.get_value("internet.method_scanner_url_input").strip()
+    url = ui.get_value("internet.method_scanner_url_input").strip()
     if not url:
         themes.set_colored_result(result_text, "you kinda forgot the url...", "Red")
         return
@@ -1261,7 +1261,7 @@ def method_scanner():
 def url_checker():
     result_text = "internet.url_checker_result_text"
 
-    urls = dpg.get_value("internet.url_checker_urls_input").strip()
+    urls = ui.get_value("internet.url_checker_urls_input").strip()
     if not urls:
         themes.set_colored_result(result_text, "you kinda forgot the urls...", "Red")
         return
@@ -1333,7 +1333,7 @@ def web_info_text_thing(res:requests.Response):
 def website_info():
     result_text = "internet.website_info_result_text"
 
-    url = dpg.get_value("internet.website_info_url_input").strip()
+    url = ui.get_value("internet.website_info_url_input").strip()
     if not url:
         themes.set_colored_result(result_text, "you kinda forgot the url...", "Red")
         return
@@ -1367,7 +1367,7 @@ def website_info():
 def whois_search():
     result_text = "internet.whois_search_result_text"
 
-    domain = dpg.get_value("internet.whois_search_domain_input").strip()
+    domain = ui.get_value("internet.whois_search_domain_input").strip()
     if not domain:
         themes.set_colored_result(result_text, "you kinda forgot the url...", "Red")
         return
@@ -1398,7 +1398,7 @@ def whois_search():
 def email_scrapper():
     result_text = "internet.email_scrapper_result_text"
 
-    url = dpg.get_value("internet.email_scrapper_url_input").strip()
+    url = ui.get_value("internet.email_scrapper_url_input").strip()
     if not url:
         themes.set_colored_result(result_text, "you kinda forgot the url...", "Red")
         return
@@ -1430,7 +1430,7 @@ def email_scrapper():
 def get_robots_txt():
     result_text = "internet.get_robots_txt_result_text"
 
-    domain = dpg.get_value("internet.get_robots_txt_url_input").strip()
+    domain = ui.get_value("internet.get_robots_txt_url_input").strip()
     if not domain:
         themes.set_colored_result(result_text, "you kinda forgot the url...", "Red")
         return
@@ -1453,7 +1453,7 @@ def get_robots_txt():
 def get_all_cert_data():
     result_text = "internet.get_all_cert_data_result_text"
 
-    domain = dpg.get_value("internet.get_all_cert_data_domain_input").strip()
+    domain = ui.get_value("internet.get_all_cert_data_domain_input").strip()
     if not domain:
         themes.set_colored_result(result_text, "you kinda forgot the domain...", "Red")
         return
@@ -1497,7 +1497,7 @@ def get_all_cert_data():
 def get_current_cert_data():
     result_text = "internet.get_current_cert_data_result_text"
 
-    domain = dpg.get_value("internet.get_current_cert_data_domain_input").strip()
+    domain = ui.get_value("internet.get_current_cert_data_domain_input").strip()
     if not domain:
         themes.set_colored_result(result_text, "you kinda forgot the domain...", "Red")
         return

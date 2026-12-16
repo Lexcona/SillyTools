@@ -5,7 +5,6 @@ import random
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 import requests
-import dearpygui.dearpygui as dpg
 
 import Libs.Networking
 import Libs.General
@@ -16,6 +15,7 @@ from Libs.Wrappers import GitHub, GitLab
 from Libs import Networking
 
 import themes
+from Libs.UI import ui
 
 from Libs.ConfigManager import config
 from Vars import Protections
@@ -23,11 +23,11 @@ from Vars import Protections
 from Vars.General import console, scrapper, Errors, default_error_result_text
 from Vars.OSINT import Protections
 
-def search_emails_callback(sender, app_data, user_data):
+def search_emails():
     result_text = "osint.git_email_search_input_result_text"
-    git_type = dpg.get_value("osint.git_email_search_type").strip()
+    git_type = ui.get_value("osint.git_email_search_type").strip()
 
-    username = dpg.get_value("osint.git_email_search_input").strip()
+    username = ui.get_value("osint.git_email_search_input").strip()
     if not username:
         themes.set_colored_result(result_text, "you kinda forgot the username...", "Red")
         return
@@ -178,10 +178,10 @@ def search_emails_callback(sender, app_data, user_data):
     else:
         themes.set_colored_result(result_text, f"found {len(all_emails)} emails :3\n{'\n'.join(all_emails)}", "Mauve")
 
-def ip_lookup(sender, app_data, user_data):
+def ip_lookup():
     result_text = "osint.ip_lookup_result_text"
 
-    ip_addr = dpg.get_value("osint.ip_lookup_ip_input").strip()
+    ip_addr = ui.get_value("osint.ip_lookup_ip_input").strip()
 
     if not ip_addr:
         themes.set_colored_result(result_text, "you kinda forgot the ip address...", "Red")
@@ -368,7 +368,7 @@ def username_search():
         add_username_search_thing("GitLab", "https://gitlab.com/[username]", error_url="https://gitlab.com/users/sign_in", protections=[Protections.CLOUDFLARE]) # this is so stupid, but if it works it works.
 
     result_text = "osint.username_search_result_text"
-    user = dpg.get_value("osint.username_search_username_input").strip()
+    user = ui.get_value("osint.username_search_username_input").strip()
 
     if not user:
         themes.set_colored_result(result_text, "you kinda forgot the username...", "Red")

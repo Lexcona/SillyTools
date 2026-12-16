@@ -4,11 +4,9 @@ import time
 
 import requests
 
-import dearpygui.dearpygui as dpg
-from pycparser.c_ast import While
-
 import Libs.General
 import themes
+from Libs.UI import ui
 from Libs import ThreadManager, Networking
 from Libs.StatusManager import status
 
@@ -28,7 +26,7 @@ def classdojo_check_account(email:str):
 def classdojo_account_locker():
     result_text = "trolls.classdojo_account_locker_result_text"
 
-    email = dpg.get_value("trolls.classdojo_account_locker").strip()
+    email = ui.get_value("trolls.classdojo_account_locker").strip()
 
     if not email:
         themes.set_colored_result(result_text, "you kinda forgot the email...", "Red")
@@ -105,7 +103,7 @@ def classdojo_code_spammer():
     global classdojo_code_spammer_thread_thread
     result_text = "trolls.classdojo_code_spammer_result_text"
 
-    email = dpg.get_value("trolls.classdojo_code_spammer").strip()
+    email = ui.get_value("trolls.classdojo_code_spammer").strip()
 
     if not email:
         themes.set_colored_result(result_text, "you kinda forgot the email...", "Red")
