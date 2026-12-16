@@ -37,6 +37,38 @@ Window {
         }
         return null
     }
+    readonly property bool detailFillsHeight: {
+        var tool = currentToolData
+        if (!tool) {
+            return false
+        }
+        var results = tool.results || (tool.result ? [tool.result] : [])
+        if (results.length > 0) {
+            var inRow = tool.resultsInRow === true
+            var anyFill = false
+            var allFill = true
+            for (var r = 0; r < results.length; r++) {
+                if (results[r].height <= 0) {
+                    anyFill = true
+                } else {
+                    allFill = false
+                }
+            }
+            if (inRow ? allFill : anyFill) {
+                return true
+            }
+        }
+        var rows = tool.rows || []
+        for (var i = 0; i < rows.length; i++) {
+            var fields = rows[i].fields || []
+            for (var j = 0; j < fields.length; j++) {
+                if (fields[j].height === 0) {
+                    return true
+                }
+            }
+        }
+        return false
+    }
 
     function selectCategory(index) {
         currentCategory = index
@@ -89,24 +121,54 @@ Window {
                     delegate: Button {
                         id: categoryButton
 
+                        readonly property bool selected: root.currentCategory === index
+                        readonly property color foreground: categoryButton.hovered
+                            ? ThemeColors.palette.base
+                            : (categoryButton.selected
+                                ? ThemeColors.palette.mauve
+                                : ThemeColors.palette.text)
+
                         Layout.fillWidth: true
-                        Layout.preferredHeight: 28
+                        Layout.preferredHeight: 34
                         text: modelData.name
                         font.family: bodyFont
                         font.pixelSize: 16
                         padding: 0
-                        leftPadding: 8
+                        leftPadding: 10
+                        rightPadding: 10
+                        hoverEnabled: true
 
-                        background: null
-
-                        contentItem: Text {
-                            text: "- " + categoryButton.text
-                            color: root.currentCategory === index || categoryButton.hovered
+                        background: Rectangle {
+                            radius: 12
+                            color: categoryButton.hovered
                                 ? ThemeColors.palette.mauve
-                                : ThemeColors.palette.text
-                            font: categoryButton.font
-                            horizontalAlignment: Text.AlignLeft
-                            verticalAlignment: Text.AlignVCenter
+                                : "transparent"
+
+                            Behavior on color {
+                                ColorAnimation { duration: 100 }
+                            }
+                        }
+
+                        contentItem: Row {
+                            spacing: 8
+
+                            AppIcon {
+                                anchors.verticalCenter: parent.verticalCenter
+                                size: 16
+                                color: categoryButton.foreground
+                                source: modelData.icon && modelData.icon !== ""
+                                    ? ui.assetUrl(modelData.icon)
+                                    : ""
+                            }
+
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: categoryButton.text
+                                color: categoryButton.foreground
+                                font: categoryButton.font
+                                verticalAlignment: Text.AlignVCenter
+                                elide: Text.ElideRight
+                            }
                         }
 
                         onClicked: root.selectCategory(index)
@@ -128,7 +190,9 @@ Window {
 
             Item {
                 width: contentScroll.availableWidth
-                height: contentColumn.implicitHeight + 24
+                height: root.detailFillsHeight
+                    ? Math.max(contentColumn.implicitHeight + 24, contentScroll.height)
+                    : contentColumn.implicitHeight + 24
 
                 ColumnLayout {
                     id: contentColumn
@@ -136,6 +200,9 @@ Window {
                     x: 12
                     y: 12
                     width: parent.width - 24
+                    height: root.detailFillsHeight
+                        ? parent.height - 24
+                        : contentColumn.implicitHeight
                     spacing: 12
 
                     ColumnLayout {
@@ -168,9 +235,9 @@ Window {
                                 model: root.currentTools
 
                                 delegate: ToolCard {
-                                    width: toolFlow.width >= 700
-                                        ? Math.floor((toolFlow.width - toolFlow.spacing) / 2)
-                                        : toolFlow.width
+                                    width: modelData.width === 0 || toolFlow.width < 700
+                                        ? toolFlow.width
+                                        : Math.floor((toolFlow.width - toolFlow.spacing) / 2)
                                     tool: modelData
                                     onActivated: root.openTool(modelData.id)
                                 }
@@ -185,7 +252,8 @@ Window {
                         active: root.currentToolId !== ""
                         sourceComponent: toolDetailComponent
                         Layout.fillWidth: true
-                        Layout.preferredHeight: item ? item.implicitHeight : 0
+                        Layout.fillHeight: active && root.detailFillsHeight
+                        Layout.preferredHeight: active && item ? item.implicitHeight : 0
                     }
                 }
             }

@@ -38,6 +38,14 @@ def set_colored_result(tag: str, text: str, color_name: str = "Mauve"):
     ui.set_result(tag, text, color_name)
 
 
+def set_image_result(tag: str, source: str, color_name: str = "Mauve"):
+    """Show an image (local path or URL) in an image result."""
+    if not tag:
+        return
+
+    ui.set_result(tag, "" if source is None else str(source), color_name)
+
+
 __all__ = [
     "Frappe",
     "Latte",
@@ -47,5 +55,6 @@ __all__ = [
     "default_error_result_text",
     "default_result_text",
     "set_colored_result",
+    "set_image_result",
     "theme_dict",
 ]

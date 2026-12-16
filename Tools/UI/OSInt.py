@@ -6,18 +6,19 @@ git_types = ["GitHub", "GitLab"]
 
 CATEGORY = Category(
     name="OSInt",
+    icon="Assets/icons/magnifying-glass.svg",
     tools=[
         Tool(
             id="osint.git_email_search",
             name="Git Email Search",
-            description="Find public email addresses linked to a GitHub or GitLab account.",
+            description="Searches through git commits to grab an email address.",
             rows=[
                 Row(
                     fields=[
                         Field(
                             tag="osint.git_email_search_input",
                             placeholder="Username/URL",
-                            width=300,
+                            width=0,
                         )
                     ],
                     actions=[
@@ -31,24 +32,24 @@ CATEGORY = Category(
                             kind="combo",
                             options=git_types,
                             initial=git_types[0],
-                            width=300,
+                            width=0,
                         )
                     ]
                 ),
             ],
-            result=Result(tag="osint.git_email_search_input_result_text"),
+            result=Result(tag="osint.git_email_search_input_result_text", height=0),
         ),
         Tool(
             id="osint.ip_lookup",
             name="IP Lookup",
-            description="Get geolocation and network details for an IP address.",
+            description="Gets geolocation and network info for an IP address.",
             rows=[
                 Row(
                     fields=[
                         Field(
                             tag="osint.ip_lookup_ip_input",
                             placeholder="IP Address",
-                            width=300,
+                            width=0,
                         )
                     ],
                     actions=[
@@ -56,12 +57,12 @@ CATEGORY = Category(
                     ],
                 )
             ],
-            result=Result(tag="osint.ip_lookup_result_text"),
+            result=Result(tag="osint.ip_lookup_result_text", height=0),
         ),
         Tool(
             id="osint.username_search",
             name="Username Search",
-            description="Check where a username shows up across popular sites.",
+            description="Finds where a username is used on some sites.",
             rows=[
                 Row(
                     fields=[
@@ -69,8 +70,8 @@ CATEGORY = Category(
                             tag="osint.username_search_username_input",
                             placeholder="Username",
                             kind="multiline",
-                            width=480,
-                            height=185,
+                            width=0,
+                            height=200,
                         )
                     ]
                 ),
@@ -85,7 +86,7 @@ CATEGORY = Category(
                     ]
                 ),
             ],
-            result=Result(tag="osint.username_search_result_text"),
+            result=Result(tag="osint.username_search_result_text", height=0),
         ),
     ],
 )

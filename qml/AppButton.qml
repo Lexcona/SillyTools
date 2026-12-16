@@ -11,7 +11,7 @@ Button {
     implicitHeight: 30
     implicitWidth: fillWidth ? 120 : Math.max(90, labelText.implicitWidth + 24)
     font.family: bodyFont
-    font.pixelSize: 15
+    font.pixelSize: 16
     padding: 0
     leftPadding: 8
     rightPadding: 8

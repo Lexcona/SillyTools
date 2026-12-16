@@ -45,7 +45,7 @@ Rectangle {
             text: card.tool.description || ""
             color: ThemeColors.palette.subtext0
             font.family: bodyFont
-            font.pixelSize: 15
+            font.pixelSize: 16
             wrapMode: Text.Wrap
             maximumLineCount: 3
             elide: Text.ElideRight

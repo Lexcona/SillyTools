@@ -12,17 +12,24 @@ Item {
     readonly property bool isMultiline: field && field.kind === "multiline"
     readonly property bool isCombo: field && field.kind === "combo"
     readonly property bool isFolder: field && field.kind === "folder"
+    readonly property bool isImage: field && field.kind === "image"
     readonly property bool isSecret: field && field.secret === true
     readonly property bool apiKeysVisible: typeof ui !== "undefined" && ui ? ui.apiKeysVisible : false
+    readonly property bool widthFills: !field || field.width <= 0
+    readonly property bool heightFills: field && field.height === 0
+    readonly property int resolvedHeight: field && field.height > 0
+        ? field.height
+        : (isMultiline ? 120 : (isImage ? 200 : 30))
 
     signal edited(string tag, string text)
     signal committed(string tag, string text)
 
-    Layout.preferredWidth: isMultiline ? 100 : (field && field.width ? field.width : 300)
-    Layout.fillWidth: isMultiline || isFolder
-    Layout.preferredHeight: implicitHeight
-    implicitWidth: field && field.width ? field.width : 300
-    implicitHeight: isMultiline ? (field && field.height ? field.height : 120) : 30
+    Layout.preferredWidth: widthFills ? 0 : (isMultiline ? 100 : (field && field.width ? field.width : 300))
+    Layout.fillWidth: widthFills || isMultiline || isFolder
+    Layout.preferredHeight: resolvedHeight
+    Layout.fillHeight: heightFills
+    implicitWidth: widthFills ? 0 : (field && field.width ? field.width : 300)
+    implicitHeight: resolvedHeight
 
     function pushValue(text) {
         value = text
@@ -40,7 +47,7 @@ Item {
     TextField {
         id: textField
         anchors.fill: parent
-        visible: !fieldItem.isMultiline && !fieldItem.isCombo && !fieldItem.isFolder
+        visible: !fieldItem.isMultiline && !fieldItem.isCombo && !fieldItem.isFolder && !fieldItem.isImage
         placeholderText: fieldItem.field.placeholder || ""
         echoMode: fieldItem.isSecret && !fieldItem.apiKeysVisible ? TextInput.Password : TextInput.Normal
         color: ThemeColors.palette.text
@@ -48,7 +55,7 @@ Item {
         selectionColor: ThemeColors.palette.mauve
         selectedTextColor: ThemeColors.palette.base
         font.family: bodyFont
-        font.pixelSize: 15
+        font.pixelSize: 16
         leftPadding: 8
         rightPadding: 8
         background: Rectangle {
@@ -90,7 +97,7 @@ Item {
                 selectionColor: ThemeColors.palette.mauve
                 selectedTextColor: ThemeColors.palette.base
                 font.family: bodyFont
-                font.pixelSize: 15
+                font.pixelSize: 16
                 background: null
                 Component.onCompleted: text = fieldItem.value
                 onTextChanged: fieldItem.pushValue(text)
@@ -122,7 +129,7 @@ Item {
         visible: fieldItem.isCombo
         model: fieldItem.field.options || []
         font.family: bodyFont
-        font.pixelSize: 15
+        font.pixelSize: 16
         padding: 0
 
         background: Rectangle {
@@ -169,7 +176,7 @@ Item {
                     ? ThemeColors.palette.mauve
                     : ThemeColors.palette.text
                 font.family: bodyFont
-                font.pixelSize: 15
+                font.pixelSize: 16
                 verticalAlignment: Text.AlignVCenter
                 elide: Text.ElideRight
             }
@@ -218,6 +225,37 @@ Item {
         }
     }
 
+    ToolImage {
+        anchors.fill: parent
+        visible: fieldItem.isImage
+        source: fieldItem.isImage ? fieldItem.value : ""
+        placeholder: fieldItem.field.placeholder || "No image selected"
+        fit: fieldItem.field.fit || "contain"
+    }
+
+    AppButton {
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.margins: 8
+        visible: fieldItem.isImage && fieldItem.field.picker !== false
+        text: "Select Image"
+        onClicked: imageDialog.open()
+    }
+
+    FileDialog {
+        id: imageDialog
+        title: "Select Image"
+        nameFilters: [
+            "Image files (*.png *.jpg *.jpeg *.gif *.webp *.bmp *.svg)",
+            "All files (*)"
+        ]
+        onAccepted: {
+            var path = ui.urlToPath(selectedFile.toString())
+            fieldItem.pushValue(path)
+            fieldItem.commitValue(path)
+        }
+    }
+
     RowLayout {
         anchors.fill: parent
         visible: fieldItem.isFolder
@@ -233,7 +271,7 @@ Item {
             selectionColor: ThemeColors.palette.mauve
             selectedTextColor: ThemeColors.palette.base
             font.family: bodyFont
-            font.pixelSize: 15
+            font.pixelSize: 16
             leftPadding: 8
             rightPadding: 8
             background: Rectangle {

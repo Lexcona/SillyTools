@@ -2,6 +2,7 @@ import threading
 
 from PySide6.QtCore import Property, QObject, QUrl, Signal, Slot
 
+from Libs.General import resource_path
 from Vars.General import console, default_error_result_text
 
 
@@ -58,6 +59,21 @@ class UIBridge(QObject):
         qurl = QUrl(url)
         return qurl.toLocalFile() if qurl.isLocalFile() else url
 
+    @Slot(str, result=str)
+    def assetUrl(self, path: str) -> str:
+        if not path:
+            return ""
+        return QUrl.fromLocalFile(resource_path(path)).toString()
+
+    @Slot(str, result=str)
+    def imageUrl(self, path: str) -> str:
+        path = (path or "").strip()
+        if not path:
+            return ""
+        if path.startswith(("http://", "https://", "file://", "qrc:/", "data:")):
+            return path
+        return QUrl.fromLocalFile(resource_path(path)).toString()
+
 
 class ToolRunner(QObject):
     def __init__(self, bridge: UIBridge, parent=None):
@@ -77,17 +93,19 @@ class ToolRunner(QObject):
 
         tool = get_tool(tool_id)
         self._ui.setValues(values)
+        results = tool.all_results() if tool else []
+        result_tag = results[0].tag if results else ""
 
         if action.threaded:
             thread = threading.Thread(
                 target=self._run_action,
-                args=(action, tool.result.tag if tool and tool.result else ""),
+                args=(action, result_tag),
                 daemon=True,
                 name=f"tool-{tool_id}-{action_id}",
             )
             thread.start()
         else:
-            self._run_action(action, tool.result.tag if tool and tool.result else "")
+            self._run_action(action, result_tag)
 
     @Slot(str, str, str)
     def commit(self, tool_id: str, field_tag: str, value: str):
