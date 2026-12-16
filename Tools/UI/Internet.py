@@ -21,11 +21,11 @@ def simple_tool(
         description=description,
         rows=[
             Row(
-                fields=[Field(tag=input_tag, placeholder=placeholder, width=300)],
+                fields=[Field(tag=input_tag, placeholder=placeholder, width=0)],
                 actions=[Action("run", action_label, run)],
             )
         ],
-        result=Result(tag=result_tag),
+        result=Result(tag=result_tag, height=0),
         width=width,
         height=height,
     )
@@ -33,6 +33,7 @@ def simple_tool(
 
 CATEGORY = Category(
     name="Internet",
+    icon="Assets/icons/globe.svg",
     tools=[
         simple_tool(
             "internet.find_name_servers",
@@ -42,7 +43,7 @@ CATEGORY = Category(
             "Find Nameservers",
             backend.search_domain_nameservers,
             "internet.find_name_servers_result_text",
-            description="List the nameservers a domain is using.",
+            description="Grab the nameservers a domain is using.",
         ),
         simple_tool(
             "internet.find_cert_domains",
@@ -52,7 +53,7 @@ CATEGORY = Category(
             "Find Domains",
             backend.ip_cert_lookup,
             "internet.find_cert_domains_result_text",
-            description="Find other domains that share a TLS certificate.",
+            description="Find other domains that share a TLS cert.",
         ),
         simple_tool(
             "internet.domain_to_ip",
@@ -84,7 +85,7 @@ CATEGORY = Category(
                         Field(
                             tag="internet.site_dump_url_input",
                             placeholder="Domain",
-                            width=300,
+                            width=0,
                         )
                     ],
                     actions=[Action("run", "Dump Site", backend.site_dump)],
@@ -95,12 +96,12 @@ CATEGORY = Category(
                             tag="internet.site_dump_dir_input",
                             placeholder="Output folder",
                             kind="folder",
-                            width=300,
+                            width=0,
                         )
                     ]
                 ),
             ],
-            result=Result(tag="internet.site_dump_result_text"),
+            result=Result(tag="internet.site_dump_result_text", height=0),
             width=490,
             height=350,
         ),
@@ -114,7 +115,7 @@ CATEGORY = Category(
                         Field(
                             tag="internet.tag_dumper_url_input",
                             placeholder="URL",
-                            width=300,
+                            width=0,
                         )
                     ],
                     actions=[Action("run", "Dump Tags", backend.tag_dumper)],
@@ -125,12 +126,12 @@ CATEGORY = Category(
                             tag="internet.tag_dumper_output_input",
                             placeholder="Directory",
                             kind="folder",
-                            width=300,
+                            width=0,
                         )
                     ]
                 ),
             ],
-            result=Result(tag="internet.tag_dumper_result_text"),
+            result=Result(tag="internet.tag_dumper_result_text", height=0),
         ),
         simple_tool(
             "internet.method_scanner",
@@ -153,8 +154,8 @@ CATEGORY = Category(
                             tag="internet.url_checker_urls_input",
                             placeholder="URLs",
                             kind="multiline",
-                            width=480,
-                            height=185,
+                            width=0,
+                            height=200,
                         )
                     ]
                 ),
@@ -169,7 +170,7 @@ CATEGORY = Category(
                     ]
                 ),
             ],
-            result=Result(tag="internet.url_checker_result_text"),
+            result=Result(tag="internet.url_checker_result_text", height=0),
         ),
         simple_tool(
             "internet.website_info",
@@ -219,7 +220,7 @@ CATEGORY = Category(
             "Get Certs",
             backend.get_all_cert_data,
             "internet.get_all_cert_data_result_text",
-            description="Pull every certificate crt.sh has for a domain.",
+            description="Pull every cert crt.sh has for a domain.",
         ),
         simple_tool(
             "internet.get_current_cert_data",
@@ -229,7 +230,7 @@ CATEGORY = Category(
             "Get Certs",
             backend.get_current_cert_data,
             "internet.get_current_cert_data_result_text",
-            description="Fetch the current TLS certificate for a domain.",
+            description="Fetch the current TLS cert for a domain.",
         ),
     ],
 )

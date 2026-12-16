@@ -4,6 +4,7 @@ from .Schema import Action, Category, Field, Result, Row, Tool
 
 CATEGORY = Category(
     name="Trolls",
+    icon="Assets/icons/face-grin-tongue-wink.svg",
     tools=[
         Tool(
             id="trolls.classdojo_account_locker",
@@ -15,7 +16,7 @@ CATEGORY = Category(
                         Field(
                             tag="trolls.classdojo_account_locker",
                             placeholder="Email",
-                            width=300,
+                            width=0,
                         )
                     ],
                     actions=[
@@ -35,7 +36,7 @@ CATEGORY = Category(
                         Field(
                             tag="trolls.classdojo_code_spammer",
                             placeholder="Email",
-                            width=300,
+                            width=0,
                         )
                     ],
                     actions=[

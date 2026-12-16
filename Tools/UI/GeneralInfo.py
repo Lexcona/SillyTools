@@ -4,6 +4,7 @@ from .Schema import Action, Category, Field, Result, Row, Tool
 
 CATEGORY = Category(
     name="General Info",
+    icon="Assets/icons/circle-info.svg",
     tools=[
         Tool(
             id="generalInfo.minecraft_lookup",
@@ -15,7 +16,7 @@ CATEGORY = Category(
                         Field(
                             tag="generalInfo.minecraft_lookup_username_input",
                             placeholder="Username",
-                            width=300,
+                            width=0,
                         )
                     ],
                     actions=[
@@ -23,7 +24,17 @@ CATEGORY = Category(
                     ],
                 )
             ],
-            result=Result(tag="generalInfo.minecraft_lookup_result_text"),
+            results=[
+                Result(tag="generalInfo.minecraft_lookup_result_text", height=0),
+                Result(
+                    tag="generalInfo.minecraft_lookup_skin_image",
+                    kind="image",
+                    height=0,
+                    width=200,
+                    fit="contain",
+                ),
+            ],
+            results_in_row=True,
         )
     ],
 )

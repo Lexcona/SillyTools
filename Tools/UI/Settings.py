@@ -7,6 +7,7 @@ from .Schema import Action, Category, Field, Row, Tool
 
 CATEGORY = Category(
     name="Settings",
+    icon="Assets/icons/gear.svg",
     tools=[
         Tool(
             id="settings.api_keys",
@@ -19,7 +20,7 @@ CATEGORY = Category(
                         Field(
                             tag="github_api_key",
                             placeholder="API Key",
-                            width=300,
+                            width=0,
                             initial=config.read("api_keys/github", ""),
                             secret=True,
                         )
@@ -39,7 +40,7 @@ CATEGORY = Category(
                         Field(
                             tag="ipinfo_api_key",
                             placeholder="API Key",
-                            width=300,
+                            width=0,
                             initial=config.read("api_keys/ipinfo", ""),
                             secret=True,
                         )
@@ -78,7 +79,7 @@ CATEGORY = Category(
                             kind="combo",
                             options=list(theme_manager.themeNames),
                             initial=theme_manager.currentTheme,
-                            width=300,
+                            width=0,
                             on_commit=backend.set_theme,
                         )
                     ],
@@ -89,7 +90,7 @@ CATEGORY = Category(
                         Field(
                             tag="menu_settings.http_proxy_input",
                             placeholder="HTTP",
-                            width=300,
+                            width=0,
                             initial=config.read("proxies/http", ""),
                             on_commit=backend.set_http_proxy,
                         )
@@ -100,7 +101,7 @@ CATEGORY = Category(
                         Field(
                             tag="menu_settings.https_proxy_input",
                             placeholder="HTTPS",
-                            width=300,
+                            width=0,
                             initial=config.read("proxies/https", ""),
                             on_commit=backend.set_https_proxy,
                         )
@@ -111,7 +112,7 @@ CATEGORY = Category(
                         Field(
                             tag="menu_settings.socks5_proxy_input",
                             placeholder="SOCKS5",
-                            width=300,
+                            width=0,
                             initial=config.read("proxies/socks5", ""),
                             on_commit=backend.set_socks5_proxy,
                         )
@@ -123,7 +124,7 @@ CATEGORY = Category(
                         Field(
                             tag="menu_settings.http_proxy_list_input",
                             placeholder="HTTP List Path",
-                            width=300,
+                            width=0,
                             initial=config.read("proxies/http_list", ""),
                             on_commit=backend.set_http_proxy_list,
                         )
@@ -134,7 +135,7 @@ CATEGORY = Category(
                         Field(
                             tag="menu_settings.https_proxy_list_input",
                             placeholder="HTTPS List Path",
-                            width=300,
+                            width=0,
                             initial=config.read("proxies/https_list", ""),
                             on_commit=backend.set_https_proxy_list,
                         )
@@ -145,7 +146,7 @@ CATEGORY = Category(
                         Field(
                             tag="menu_settings.socks5_proxy_list_input",
                             placeholder="SOCKS5 List Path",
-                            width=300,
+                            width=0,
                             initial=config.read("proxies/socks5_list", ""),
                             on_commit=backend.set_socks5_proxy_list,
                         )

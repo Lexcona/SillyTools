@@ -181,3 +181,19 @@ def classdojo_code_spammer_thread(email:str, result_text:str):
             break
 
     status.reset("trolls/classdojo_code_spammer")
+
+def gimkit_botter():
+    result_text = "trolls.gimkit_botter_result"
+
+    code = ui.get_value("trolls.gimkit_botter_code").strip()
+    bot_amount = ui.get_value("trolls.gimkit_botter_bots").strip()
+
+    if not code:
+        themes.set_colored_result(result_text, "you kinda forgot the code...", "Red")
+        return
+
+
+
+    classdojo_code_spammer_thread_thread = threading.Thread(target=classdojo_code_spammer_thread,
+                                                            args=(email, result_text,))
+    classdojo_code_spammer_thread_thread.start()

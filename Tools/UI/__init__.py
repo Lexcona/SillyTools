@@ -12,7 +12,7 @@ THIS TOOL SHOULD NOT BE USED AGAINST ANYTHING WITHOUT THE PERMISSION OF THE PERS
 I AM NOT RESPONSIBLE IF YOU USE IT ON ANYONE.""".replace("  ", "")
 
 CATEGORIES = [
-    Category(name="Home", text=WELCOME_TEXT),
+    Category(name="Home", text=WELCOME_TEXT, icon="Assets/icons/house.svg"),
     OSInt.CATEGORY,
     Internet.CATEGORY,
     GeneralInfo.CATEGORY,

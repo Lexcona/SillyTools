@@ -2,9 +2,9 @@ from Tools.Backend import Discord as backend
 
 from .Schema import Action, Category, Field, Result, Row, Tool
 
-# Kept out of the default category list, just like the DearPyGui version.
 CATEGORY = Category(
     name="Discord",
+    icon="Assets/icons/discord.svg",
     tools=[
         Tool(
             id="discord.discord_webhook_manager",
@@ -16,7 +16,7 @@ CATEGORY = Category(
                         Field(
                             tag="discord.discord_webhook_manager_url_input",
                             placeholder="URL",
-                            width=450,
+                            width=0,
                         )
                     ]
                 ),
@@ -35,7 +35,7 @@ CATEGORY = Category(
                         Field(
                             tag="discord.discord_webhook_manager_message_input",
                             placeholder="Message",
-                            width=325,
+                            width=0,
                         )
                     ],
                     actions=[
@@ -51,17 +51,17 @@ CATEGORY = Category(
                         Field(
                             tag="discord.discord_webhook_manager_name_input",
                             placeholder="Name",
-                            width=103,
+                            width=0,
                         ),
                         Field(
                             tag="discord.discord_webhook_manager_avatar_input",
                             placeholder="URL",
-                            width=103,
+                            width=0,
                         ),
                         Field(
                             tag="discord.discord_webhook_manager_channel_input",
                             placeholder="Channel ID",
-                            width=103,
+                            width=0,
                         ),
                     ],
                     actions=[
@@ -81,7 +81,7 @@ CATEGORY = Category(
             ],
             result=Result(
                 tag="discord.discord_webhook_manager_result_text",
-                height=185,
+                height=0,
             ),
         )
     ],
