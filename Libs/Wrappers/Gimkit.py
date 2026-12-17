@@ -1,5 +1,12 @@
-import requests
+from __future__ import annotations
 
+import random
+import struct
+import threading
+import time
+
+import requests
+import websocket
 from bs4 import BeautifulSoup
 
 from Libs import Networking
@@ -8,22 +15,46 @@ from Libs.Wrappers import StegCloak
 GIMKIT_CLIENT_PASSWORD = "BSKA"
 GIMKIT_CLIENT_COVER = "Gimkit Web Client V3.1"
 
+GIMKIT_JOIN_URL = "https://www.gimkit.com/join"
+GIMKIT_INFO_URL = "https://www.gimkit.com/api/matchmaker/find-info-from-code"
+GIMKIT_MATCHMAKER_JOIN_URL = "https://www.gimkit.com/api/matchmaker/join"
 
-def get_jid():
-    res = requests.get("https://www.gimkit.com/join", headers={"User-Agent": Networking.get_user_agent()})
-    res.raise_for_status()
+DEFAULT_HEADERS = {
+    "User-Agent": Networking.get_user_agent(),
+    "Accept": "application/json, text/plain, */*",
+    "Accept-Language": "en-US,en;q=0.9",
+    "Content-Type": "application/json",
+    "Origin": "https://www.gimkit.com",
+    "Connection": "keep-alive",
+    "Referer": "https://www.gimkit.com/join",
+    "Sec-Fetch-Dest": "empty",
+    "Sec-Fetch-Mode": "cors",
+    "Sec-Fetch-Site": "same-origin",
+    "Priority": "u=0",
+    "Pragma": "no-cache",
+    "Cache-Control": "no-cache",
+}
 
-    soup = BeautifulSoup(res.content, "html.parser")
+
+def get_jid_from_html(html: str):
+    soup = BeautifulSoup(html, "html.parser")
     jid_tag = soup.find("meta", {"property": "int:jid"})
-
-    if jid_tag:
-        return jid_tag.attrs["content"]
-
-    return None
+    return jid_tag.attrs["content"] if jid_tag else None
 
 
-def get_client_type():
-    jid = get_jid()
+def get_jid(session: requests.Session | None = None):
+    client = session or requests
+    res = client.get(
+        GIMKIT_JOIN_URL,
+        headers={"User-Agent": Networking.get_user_agent()},
+    )
+    res.raise_for_status()
+    return get_jid_from_html(res.text)
+
+
+def get_client_type(jid: str | None = None, session: requests.Session | None = None):
+    if jid is None:
+        jid = get_jid(session=session)
     if not jid:
         raise ValueError("Could not get Gimkit jid")
 
@@ -35,58 +66,418 @@ def get_client_type():
     )
 
 
-def check_game(code:int):
-    headers = {
-        'User-Agent': Networking.get_user_agent(),
-        'Accept': 'application/json, text/plain, */*',
-        'Accept-Language': 'en-US,en;q=0.9',
-        'Content-Type': 'application/json',
-        'Origin': 'https://www.gimkit.com',
-        'Connection': 'keep-alive',
-        'Referer': 'https://www.gimkit.com/join',
-        'Sec-Fetch-Dest': 'empty',
-        'Sec-Fetch-Mode': 'cors',
-        'Sec-Fetch-Site': 'same-origin',
-        'Priority': 'u=0',
-        'Pragma': 'no-cache',
-        'Cache-Control': 'no-cache',
-    }
+def check_game(code: int | str, session: requests.Session | None = None):
+    client = session or requests
+    res = client.post(
+        GIMKIT_INFO_URL,
+        headers=DEFAULT_HEADERS,
+        json={"code": code},
+    )
 
-    data = {
-        'code': code,
-    }
-
-    res = requests.post('https://www.gimkit.com/api/matchmaker/find-info-from-code', headers=headers, json=data)
-    res.raise_for_status()
-
-    if res.json()["code"] == 404:
+    data = res.json()
+    if data.get("code") == 404:
         return False
 
+    res.raise_for_status()
+    return data
+
+
+def get_server_data(
+    room_id: str,
+    name: str,
+    session: requests.Session | None = None,
+    client_type: str | None = None,
+):
+    client = session or requests
+    if client_type is None:
+        client_type = get_client_type(session=session)
+
+    res = client.post(
+        GIMKIT_MATCHMAKER_JOIN_URL,
+        headers=DEFAULT_HEADERS,
+        json={
+            "roomId": room_id,
+            "name": name,
+            "clientType": client_type,
+        },
+    )
+    res.raise_for_status()
     return res.json()
 
-def get_server_data(room_id:str, name:str):
-    headers = {
-        'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64; rv:160.0) Gecko/20100101 Firefox/160.0',
-        'Accept': 'application/json, text/plain, */*',
-        'Accept-Language': 'en-US,en;q=0.9',
-        'Content-Type': 'application/json',
-        'Origin': 'https://www.gimkit.com',
-        'Connection': 'keep-alive',
-        'Referer': 'https://www.gimkit.com/join',
-        'Sec-Fetch-Dest': 'empty',
-        'Sec-Fetch-Mode': 'cors',
-        'Sec-Fetch-Site': 'same-origin',
-        'Priority': 'u=0',
-        'Pragma': 'no-cache',
-        'Cache-Control': 'no-cache',
-    }
 
-    json_data = {
-        'roomId': room_id,
-        'name': name,
-        'clientType': get_client_type(),
-    }
+def _write_msgpack(value, output: bytearray):
+    if isinstance(value, str):
+        data = value.encode("utf-8")
+        length = len(data)
+        if length < 32:
+            output.append(0xA0 | length)
+        elif length < 256:
+            output.extend((0xD9, length))
+        elif length < 65536:
+            output.extend((0xDA, (length >> 8) & 0xFF, length & 0xFF))
+        elif length < 4294967296:
+            output.extend(
+                (
+                    0xDB,
+                    (length >> 24) & 0xFF,
+                    (length >> 16) & 0xFF,
+                    (length >> 8) & 0xFF,
+                    length & 0xFF,
+                )
+            )
+        else:
+            raise ValueError("String too long")
+        output.extend(data)
+        return
 
-    res = requests.post('https://www.gimkit.com/api/matchmaker/join', headers=headers, json=json_data)
-    res.raise_for_status()
+    if value is None:
+        output.append(0xC0)
+        return
 
+    if isinstance(value, bool):
+        output.append(0xC3 if value else 0xC2)
+        return
+
+    if isinstance(value, int):
+        if value >= 0:
+            if value < 128:
+                output.append(value)
+            elif value < 256:
+                output.extend((0xCC, value))
+            elif value < 65536:
+                output.extend((0xCD, value >> 8, value & 0xFF))
+            elif value < 4294967296:
+                output.extend(
+                    (
+                        0xCE,
+                        (value >> 24) & 0xFF,
+                        (value >> 16) & 0xFF,
+                        (value >> 8) & 0xFF,
+                        value & 0xFF,
+                    )
+                )
+            else:
+                output.append(0xCF)
+                output.extend(value.to_bytes(8, "big"))
+        else:
+            if value >= -32:
+                output.append(value & 0xFF)
+            elif value >= -128:
+                output.extend((0xD0, value & 0xFF))
+            elif value >= -32768:
+                output.extend((0xD1, (value >> 8) & 0xFF, value & 0xFF))
+            elif value >= -2147483648:
+                output.extend(
+                    (
+                        0xD2,
+                        (value >> 24) & 0xFF,
+                        (value >> 16) & 0xFF,
+                        (value >> 8) & 0xFF,
+                        value & 0xFF,
+                    )
+                )
+            else:
+                output.append(0xD3)
+                output.extend(value.to_bytes(8, "big", signed=True))
+        return
+
+    if isinstance(value, float):
+        if value.is_integer():
+            _write_msgpack(int(value), output)
+        else:
+            output.append(0xCB)
+            output.extend(struct.pack(">d", value))
+        return
+
+    if isinstance(value, (list, tuple)):
+        length = len(value)
+        if length < 16:
+            output.append(0x90 | length)
+        elif length < 65536:
+            output.extend((0xDC, length >> 8, length & 0xFF))
+        elif length < 4294967296:
+            output.extend(
+                (
+                    0xDD,
+                    (length >> 24) & 0xFF,
+                    (length >> 16) & 0xFF,
+                    (length >> 8) & 0xFF,
+                    length & 0xFF,
+                )
+            )
+        else:
+            raise ValueError("Array too large")
+
+        for item in value:
+            _write_msgpack(item, output)
+        return
+
+    if isinstance(value, dict):
+        length = len(value)
+        if length < 16:
+            output.append(0x80 | length)
+        elif length < 65536:
+            output.extend((0xDE, length >> 8, length & 0xFF))
+        elif length < 4294967296:
+            output.extend(
+                (
+                    0xDF,
+                    (length >> 24) & 0xFF,
+                    (length >> 16) & 0xFF,
+                    (length >> 8) & 0xFF,
+                    length & 0xFF,
+                )
+            )
+        else:
+            raise ValueError("Object too large")
+
+        for key, item in value.items():
+            _write_msgpack(key, output)
+            _write_msgpack(item, output)
+        return
+
+    raise TypeError(f"Could not encode {type(value)!r}")
+
+
+def encode_blueboat(payload) -> bytes:
+    output = bytearray((4,))
+    _write_msgpack(payload, output)
+    return bytes(output)
+
+
+def encode_blueboat_join(room_id: str, intent: str | int) -> bytes:
+    return encode_blueboat(
+        {
+            "type": 2,
+            "data": [
+                "blueboat_JOIN_ROOM",
+                {
+                    "roomId": room_id,
+                    "options": {"intent": intent},
+                },
+            ],
+            "options": {"compress": True},
+            "nsp": "/",
+        }
+    )
+
+
+def _websocket_url(server_url: str) -> str:
+    if server_url.startswith("wss://") or server_url.startswith("ws://"):
+        return server_url
+    if server_url.startswith("https://"):
+        return "wss://" + server_url[len("https://") :]
+    if server_url.startswith("http://"):
+        return "ws://" + server_url[len("http://") :]
+    return server_url
+
+
+def _random_bot_name() -> str:
+    # Similar length to Math.random().toString(36).substring(7)
+    alphabet = "abcdefghijklmnopqrstuvwxyz0123456789"
+    return "".join(random.choice(alphabet) for _ in range(6))
+
+
+class GimkitBot:
+    def __init__(
+        self,
+        ws: websocket.WebSocket,
+        name: str,
+        room_code: str,
+        source: str = "",
+    ):
+        self.ws = ws
+        self.name = name
+        self.room_code = room_code
+        self.source = source
+        self.first_message = None
+        self.error = None
+        self._stop_event = threading.Event()
+        self._heartbeat_thread = None
+        self._message_thread = None
+
+    def send(self, data):
+        return self.ws.send(data)
+
+    def recv(self, *args, **kwargs):
+        return self.ws.recv(*args, **kwargs)
+
+    def start_heartbeat(self, interval: float = 25):
+        if self._heartbeat_thread is not None:
+            return
+
+        def heartbeat():
+            while not self._stop_event.wait(interval):
+                try:
+                    self.ws.send("2")
+                except Exception as error:
+                    self.error = str(error)
+                    self._stop_event.set()
+                    break
+
+        self._heartbeat_thread = threading.Thread(
+            target=heartbeat,
+            daemon=True,
+            name=f"gimkit-heartbeat-{self.name}",
+        )
+        self._heartbeat_thread.start()
+
+    def watch_first_message(self):
+        """Consume the first server message and detect a full room."""
+        if self._message_thread is not None:
+            return
+
+        def watch():
+            try:
+                data = self.ws.recv()
+                self.first_message = data
+                text = (
+                    data.decode("utf-8", errors="replace")
+                    if isinstance(data, (bytes, bytearray))
+                    else str(data)
+                )
+                if '{"type":"FULL"' in text:
+                    self.error = "Room is full"
+                    self.close()
+            except Exception as error:
+                if not self._stop_event.is_set():
+                    self.error = str(error)
+
+        self._message_thread = threading.Thread(
+            target=watch,
+            daemon=True,
+            name=f"gimkit-first-message-{self.name}",
+        )
+        self._message_thread.start()
+
+    def wait_first_message(self, timeout: float | None = None):
+        if self._message_thread is not None:
+            self._message_thread.join(timeout)
+        return self.first_message
+
+    def close(self):
+        self._stop_event.set()
+        try:
+            self.ws.close()
+        except Exception:
+            pass
+
+        current = threading.current_thread()
+        if self._heartbeat_thread is not None and self._heartbeat_thread is not current:
+            self._heartbeat_thread.join(timeout=1)
+        if self._message_thread is not None and self._message_thread is not current:
+            self._message_thread.join(timeout=1)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc, tb):
+        self.close()
+
+
+class GimkitRoom:
+    """Port of Floodia's ``GimkitRoom`` class."""
+
+    def __init__(
+        self,
+        room_code: str,
+        session: requests.Session | None = None,
+        room_info: dict | None = None,
+        heartbeat_interval: float = 25,
+    ):
+        self.room_code = str(room_code)
+        self.session = session or requests.Session()
+        self.room_info = room_info
+        self.heartbeat_interval = heartbeat_interval
+        self.bots: list[GimkitBot] = []
+
+        if self.room_info is None:
+            self.get_room_info()
+
+    def get_room_info(self):
+        info = check_game(self.room_code, session=self.session)
+        if info is False:
+            raise ValueError("Game not found")
+
+        self.room_info = info
+        return info
+
+    def spawn(self, name: str | None = None):
+        """Spawn one bot and return its ``GimkitBot`` connection."""
+        name = name or _random_bot_name()
+
+        page_res = self.session.get(
+            GIMKIT_JOIN_URL,
+            headers={"User-Agent": Networking.get_user_agent()},
+        )
+        page_res.raise_for_status()
+        jid = get_jid_from_html(page_res.text)
+        client_type = get_client_type(jid=jid)
+
+        join = get_server_data(
+            self.room_info["roomId"],
+            name,
+            session=self.session,
+            client_type=client_type,
+        )
+        bot = self.connect_to_game(join, name)
+        self.bots.append(bot)
+        return bot
+
+    def connect_to_game(self, join_response: dict, bot_name: str):
+        server_url = join_response["serverUrl"]
+        source = join_response.get("source")
+
+        if source == "original":
+            ws_url = (
+                f"{_websocket_url(server_url)}"
+                "/blueboat/?id=&EIO=3&transport=websocket"
+            )
+            ws = websocket.create_connection(
+                ws_url,
+                timeout=15,
+                enable_multithread=True,
+                origin="https://www.gimkit.com",
+            )
+            bot = GimkitBot(ws, bot_name, self.room_code, source="blueboat")
+            self.handle_blueboat_connection(bot, join_response)
+            return bot
+
+        join_id_url = (
+            f"{server_url}/matchmake/joinById/{join_response['roomId']}"
+        )
+        room_res = self.session.post(
+            join_id_url,
+            headers={"Content-Type": "application/json"},
+            json={"intentId": join_response["intentId"]},
+        )
+        room_res.raise_for_status()
+        room = room_res.json()
+
+        ws_url = (
+            f"{_websocket_url(server_url)}"
+            f"/{room['room']['processId']}/{room['room']['roomId']}"
+            f"?sessionId={room['sessionId']}"
+        )
+        ws = websocket.create_connection(
+            ws_url,
+            timeout=15,
+            enable_multithread=True,
+            origin="https://www.gimkit.com",
+        )
+        bot = GimkitBot(ws, bot_name, self.room_code, source="matchmaker")
+        bot.watch_first_message()
+        return bot
+
+    def handle_blueboat_connection(self, bot: GimkitBot, join_response: dict):
+        packet = encode_blueboat_join(
+            join_response["roomId"],
+            join_response["intentId"],
+        )
+        bot.send(packet)
+        bot.start_heartbeat(self.heartbeat_interval)
+
+    def close_all(self):
+        for bot in self.bots:
+            bot.close()
+        self.bots.clear()
