@@ -210,6 +210,9 @@ def gimkit_botter_spawner(name:str, room:GimkitRoom, result_text:str):
         status.write("trolls/gimkit_botter/rate_limited", True)
         status.write("trolls/gimkit_botter/retry_after", error.retry_after)
         return False
+    except Exception as error:
+        themes.set_colored_result(result_text, f"spawn failed: {error}", "Red")
+        return False
 
     with gimkit_botter_incremental_lock:
         bots_added = status.read("trolls/gimkit_botter/bots_added_count", 0)
@@ -232,6 +235,10 @@ def gimkit_botter_thread(code:int, name:str, bot_amount:int, result_text:str):
                 themes.set_colored_result(result_text, f"finished :3", "Green")
                 status.reset("trolls/gimkit_botter")
                 return
+        except Exception as error:
+            themes.set_colored_result(result_text, f"error: {error}", "Red")
+            status.reset("trolls/gimkit_botter")
+            return
 
     spawned = 0
     while spawned < bot_amount:

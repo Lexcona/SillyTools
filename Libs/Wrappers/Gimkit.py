@@ -548,6 +548,11 @@ class GimkitBot:
         self._message_thread = None
 
     def send(self, data):
+        if isinstance(data, (bytes, bytearray)):
+            return self.ws.send(
+                bytes(data),
+                opcode=websocket.ABNF.OPCODE_BINARY,
+            )
         return self.ws.send(data)
 
     def recv(self, *args, **kwargs):
@@ -641,6 +646,8 @@ class GimkitRoom:
         self.heartbeat_interval = heartbeat_interval
         self.proxies = proxies
         self.bots: list[GimkitBot] = []
+        self._client_type = None
+        self._client_type_lock = threading.Lock()
 
         if self.room_info is None:
             self.get_room_info()
@@ -649,6 +656,22 @@ class GimkitRoom:
         if self.proxies is not None:
             return self.proxies
         return Networking.get_proxies()
+
+    def _get_cached_client_type(self, proxies: dict | None = None):
+        with self._client_type_lock:
+            if self._client_type is not None:
+                return self._client_type
+
+            page_res = self.session.get(
+                GIMKIT_JOIN_URL,
+                headers={"User-Agent": Networking.get_user_agent()},
+                proxies=proxies,
+            )
+            _raise_if_rate_limited(page_res, "Gimkit join page")
+            page_res.raise_for_status()
+            jid = get_jid_from_html(page_res.text)
+            self._client_type = get_client_type(jid=jid)
+            return self._client_type
 
     def get_room_info(self, proxies: dict | None = None):
         if proxies is None:
@@ -670,15 +693,7 @@ class GimkitRoom:
         if proxies is None:
             proxies = self._next_proxies()
 
-        page_res = self.session.get(
-            GIMKIT_JOIN_URL,
-            headers={"User-Agent": Networking.get_user_agent()},
-            proxies=proxies,
-        )
-        _raise_if_rate_limited(page_res, "Gimkit join page")
-        page_res.raise_for_status()
-        jid = get_jid_from_html(page_res.text)
-        client_type = get_client_type(jid=jid)
+        client_type = self._get_cached_client_type(proxies=proxies)
 
         join = get_server_data(
             self.room_info["roomId"],
