@@ -38,7 +38,7 @@ CATEGORY = Category(
         Tool(
             id="random.stegcloak",
             name="StegCloak",
-            description="Hide or reveal a message in invisible unicode characters (Gimkit defaults pre-filled).",
+            description="Hide or reveal a message in invisible unicode characters (Gimkit defaults pre filled because of testing).",
             rows=[
                 Row(
                     fields=[
