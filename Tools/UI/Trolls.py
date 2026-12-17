@@ -47,5 +47,36 @@ CATEGORY = Category(
             ],
             result=Result(tag="trolls.classdojo_code_spammer_result_text"),
         ),
+        Tool(
+            id="trolls.gimkit_botter",
+            name="GimKit Bot Raider",
+            description="Raids a GimKit lobby with bots.",
+            rows=[
+                Row(
+                    fields=[
+                        Field(
+                            tag="trolls.gimkit_botter_code",
+                            placeholder="Code",
+                            width=0,
+                        ),
+                        Field(
+                            tag="trolls.gimkit_botter_name",
+                            placeholder="Name",
+                            width=0,
+                        ),
+                        Field(
+                            tag="trolls.gimkit_botter_bots",
+                            placeholder="Amount",
+                            width=0,
+                        )
+                    ],
+                    actions=[
+                        Action("run", "Start", backend.gimkit_botter),
+                        Action("stop", "Stop", backend.gimkit_botter_stop),
+                    ],
+                )
+            ],
+            result=Result(tag="trolls.gimkit_botter_result"),
+        ),
     ],
 )

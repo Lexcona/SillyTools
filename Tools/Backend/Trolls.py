@@ -9,10 +9,14 @@ import themes
 from Libs.UI import ui
 from Libs import ThreadManager, Networking
 from Libs.StatusManager import status
+from Libs.Wrappers.Gimkit import GimkitRoom, GimkitRateLimitError
 
 ss_threads = []
 classdojo_code_spammer_thread_thread = None
 spammer_incremental_lock = threading.Lock()
+
+gimkit_botter_thread_thread = None
+gimkit_botter_incremental_lock = threading.Lock()
 
 def classdojo_check_account(email:str):
     res = requests.get(f"https://home.classdojo.com/api/user/emailValidation/{email}")
@@ -182,18 +186,116 @@ def classdojo_code_spammer_thread(email:str, result_text:str):
 
     status.reset("trolls/classdojo_code_spammer")
 
+def gimkit_botter_rate_limit_wait(result_text:str, retry_after=None):
+    if isinstance(retry_after, (int, float)) and retry_after > 0:
+        delay_time = retry_after
+    else:
+        delay_time = random.uniform(10, 60)
+
+    delay_seconds = max(1, round(delay_time))
+    for i in range(delay_seconds):
+        if status.read("trolls/gimkit_botter/stop", False):
+            break
+        themes.set_colored_result(
+            result_text,
+            f"got rate limited waiting {delay_seconds - i}",
+            "Red"
+        )
+        time.sleep(1)
+
+def gimkit_botter_spawner(name:str, room:GimkitRoom, result_text:str):
+    try:
+        room.spawn(name)
+    except GimkitRateLimitError as error:
+        status.write("trolls/gimkit_botter/rate_limited", True)
+        status.write("trolls/gimkit_botter/retry_after", error.retry_after)
+        return False
+
+    with gimkit_botter_incremental_lock:
+        bots_added = status.read("trolls/gimkit_botter/bots_added_count", 0)
+        status.write("trolls/gimkit_botter/bots_added_count", bots_added + 1)
+    return True
+
+def gimkit_botter_thread(code:int, name:str, bot_amount:int, result_text:str):
+    status.reset("trolls/gimkit_botter")
+    themes.set_colored_result(result_text, "adding bots...", "Mauve")
+
+    ThreadManager.max_threads = 3
+
+    while True:
+        try:
+            room = GimkitRoom(str(code))
+            break
+        except GimkitRateLimitError as error:
+            gimkit_botter_rate_limit_wait(result_text, error.retry_after)
+            if status.read("trolls/gimkit_botter/stop", False):
+                themes.set_colored_result(result_text, f"finished :3", "Green")
+                status.reset("trolls/gimkit_botter")
+                return
+
+    spawned = 0
+    while spawned < bot_amount:
+        if status.read("trolls/gimkit_botter/stop", False):
+            break
+
+        if name:
+            bot_name = name
+        else:
+            bot_name = Libs.General.random_string(8)
+
+        if Libs.Networking.proxy_list_present():
+            ThreadManager.do_thread(
+                gimkit_botter_spawner,
+                (bot_name, room, result_text,)
+            )
+            time.sleep(random.uniform(0.05, 0.075))
+        else:
+            gimkit_botter_spawner(bot_name, room, result_text)
+            time.sleep(random.uniform(0.1, 0.25))
+
+        if status.read("trolls/gimkit_botter/rate_limited", False):
+            retry_after = status.read("trolls/gimkit_botter/retry_after", None)
+            gimkit_botter_rate_limit_wait(result_text, retry_after)
+            status.write("trolls/gimkit_botter/rate_limited", False)
+            status.write("trolls/gimkit_botter/retry_after", None)
+            continue
+
+        bots_added = status.read("trolls/gimkit_botter/bots_added_count", 0)
+        themes.set_colored_result(
+            result_text,
+            f"added {bots_added} bots",
+            "Mauve"
+        )
+        spawned += 1
+
+    themes.set_colored_result(result_text, f"finished :3", "Green")
+    status.reset("trolls/gimkit_botter")
+
+def gimkit_botter_stop():
+    status.write("trolls/gimkit_botter/stop", True)
+    if gimkit_botter_thread_thread is not None:
+        gimkit_botter_thread_thread.join()
+
 def gimkit_botter():
+    global gimkit_botter_thread_thread
     result_text = "trolls.gimkit_botter_result"
 
     code = ui.get_value("trolls.gimkit_botter_code").strip()
+    name = ui.get_value("trolls.gimkit_botter_name").strip()
     bot_amount = ui.get_value("trolls.gimkit_botter_bots").strip()
 
     if not code:
         themes.set_colored_result(result_text, "you kinda forgot the code...", "Red")
         return
 
+    if bot_amount:
+        try:
+            bot_amount = int(bot_amount)
+        except Exception:
+            themes.set_colored_result(result_text, "you put an invalid amount...", "Red")
+            return
+    else:
+        bot_amount = 20
 
-
-    classdojo_code_spammer_thread_thread = threading.Thread(target=classdojo_code_spammer_thread,
-                                                            args=(email, result_text,))
-    classdojo_code_spammer_thread_thread.start()
+    gimkit_botter_thread_thread = threading.Thread(target=gimkit_botter_thread, args=(code, name, bot_amount, result_text,))
+    gimkit_botter_thread_thread.start()

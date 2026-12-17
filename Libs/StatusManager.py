@@ -3,7 +3,7 @@ import threading
 class StatusManager:
     def __init__(self, path="settings.json"):
         self.data = {}
-        self.lock = threading.Lock()
+        self.lock = threading.RLock()
 
     def write(self, path: str, value):
         with self.lock:

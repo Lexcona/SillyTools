@@ -1,11 +1,16 @@
 from __future__ import annotations
 
+import email.utils
 import random
+import ssl
 import struct
 import threading
 import time
+import urllib.parse
+from datetime import datetime, timezone
 
 import requests
+import socks
 import websocket
 from bs4 import BeautifulSoup
 
@@ -36,25 +41,254 @@ DEFAULT_HEADERS = {
 }
 
 
+class GimkitRateLimitError(RuntimeError):
+    """Raised when Gimkit responds with HTTP 429 Too Many Requests."""
+
+    def __init__(
+        self,
+        message: str = "Gimkit rate limit reached",
+        retry_after: float | None = None,
+        status_code: int = 429,
+    ):
+        super().__init__(message)
+        self.retry_after = retry_after
+        self.status_code = status_code
+
+
+def _parse_retry_after(value):
+    if value is None:
+        return None
+
+    value = str(value).strip()
+    if not value:
+        return None
+
+    try:
+        return max(0.0, float(value))
+    except ValueError:
+        pass
+
+    try:
+        retry_at = email.utils.parsedate_to_datetime(value)
+    except (TypeError, ValueError, IndexError):
+        return None
+
+    if retry_at is None:
+        return None
+    if retry_at.tzinfo is None:
+        retry_at = retry_at.replace(tzinfo=timezone.utc)
+    return max(0.0, (retry_at - datetime.now(timezone.utc)).total_seconds())
+
+
+def _retry_after_from_headers(headers):
+    if not headers:
+        return None
+
+    try:
+        for key, value in headers.items():
+            if str(key).lower() == "retry-after":
+                return _parse_retry_after(value)
+    except Exception:
+        pass
+
+    try:
+        return _parse_retry_after(headers.get("Retry-After"))
+    except Exception:
+        return None
+
+
+def _raise_if_rate_limited(response, context: str = "Gimkit request"):
+    if getattr(response, "status_code", None) == 429:
+        retry_after = _retry_after_from_headers(
+            getattr(response, "headers", None)
+        )
+        raise GimkitRateLimitError(
+            f"{context} is rate limited",
+            retry_after=retry_after,
+        )
+
+
+def _resolve_proxies(proxies: dict | None = None):
+    if proxies is None:
+        return Networking.get_proxies()
+    return proxies
+
+
+def _default_proxy_port(scheme: str) -> int:
+    if scheme.startswith("socks"):
+        return 1080
+    if scheme == "https":
+        return 443
+    return 80
+
+
+def _parse_proxy_url(proxy_url):
+    if not proxy_url:
+        return None
+
+    proxy_url = str(proxy_url).strip()
+    if not proxy_url:
+        return None
+
+    if "://" not in proxy_url:
+        proxy_url = "http://" + proxy_url
+
+    parsed = urllib.parse.urlparse(proxy_url)
+    host = parsed.hostname
+    if not host:
+        return None
+
+    scheme = (parsed.scheme or "http").lower()
+    try:
+        port = parsed.port or _default_proxy_port(scheme)
+    except ValueError:
+        return None
+
+    username = (
+        urllib.parse.unquote(parsed.username)
+        if parsed.username is not None
+        else None
+    )
+    password = (
+        urllib.parse.unquote(parsed.password)
+        if parsed.password is not None
+        else None
+    )
+
+    return {
+        "scheme": scheme,
+        "host": host,
+        "port": port,
+        "username": username,
+        "password": password,
+    }
+
+
+def _proxy_for_url(proxies, url: str):
+    if not proxies:
+        return None
+
+    scheme = urllib.parse.urlparse(url).scheme.lower()
+    if scheme in ("https", "wss"):
+        keys = ("https", "wss", "http", "ws", "socks5h", "socks5")
+    else:
+        keys = ("http", "ws", "https", "wss", "socks5h", "socks5")
+
+    for key in keys:
+        proxy = proxies.get(key)
+        if proxy:
+            return proxy
+
+    for proxy in proxies.values():
+        if proxy:
+            return proxy
+
+    return None
+
+
+def _create_socks_socket(ws_url: str, proxy: dict, timeout: float = 15):
+    parsed = urllib.parse.urlparse(ws_url)
+    host = parsed.hostname
+    if not host:
+        raise ValueError(f"Invalid websocket url: {ws_url}")
+
+    secure = parsed.scheme.lower() == "wss"
+    port = parsed.port or (443 if secure else 80)
+
+    scheme = proxy["scheme"]
+    proxy_type = socks.SOCKS4 if scheme.startswith("socks4") else socks.SOCKS5
+    rdns = scheme in ("socks4a", "socks5h")
+
+    sock = socks.socksocket()
+    sock.settimeout(timeout)
+    sock.set_proxy(
+        proxy_type=proxy_type,
+        addr=proxy["host"],
+        port=proxy["port"],
+        rdns=rdns,
+        username=proxy["username"],
+        password=proxy["password"],
+    )
+
+    try:
+        sock.connect((host, port))
+        if secure:
+            context = ssl.create_default_context()
+            sock = context.wrap_socket(sock, server_hostname=host)
+            sock.settimeout(timeout)
+    except Exception:
+        sock.close()
+        raise
+
+    return sock
+
+
+def _create_websocket(ws_url: str, proxies: dict | None = None):
+    options = {
+        "timeout": 15,
+        "enable_multithread": True,
+        "origin": "https://www.gimkit.com",
+    }
+
+    proxy = _parse_proxy_url(_proxy_for_url(proxies, ws_url))
+    if proxy:
+        if proxy["scheme"].startswith("socks"):
+            options["socket"] = _create_socks_socket(
+                ws_url, proxy, timeout=options["timeout"]
+            )
+        else:
+            options["http_proxy_host"] = proxy["host"]
+            options["http_proxy_port"] = proxy["port"]
+            options["proxy_type"] = "http"
+            if proxy["username"] is not None:
+                options["http_proxy_auth"] = (
+                    proxy["username"],
+                    proxy["password"] or "",
+                )
+
+    try:
+        return websocket.create_connection(ws_url, **options)
+    except websocket.WebSocketBadStatusException as error:
+        if getattr(error, "status_code", None) == 429:
+            retry_after = _retry_after_from_headers(
+                getattr(error, "resp_headers", None)
+            )
+            raise GimkitRateLimitError(
+                "Gimkit websocket connection is rate limited",
+                retry_after=retry_after,
+            ) from error
+        raise
+
+
 def get_jid_from_html(html: str):
     soup = BeautifulSoup(html, "html.parser")
     jid_tag = soup.find("meta", {"property": "int:jid"})
     return jid_tag.attrs["content"] if jid_tag else None
 
 
-def get_jid(session: requests.Session | None = None):
+def get_jid(
+    session: requests.Session | None = None,
+    proxies: dict | None = None,
+):
     client = session or requests
+    proxies = _resolve_proxies(proxies)
     res = client.get(
         GIMKIT_JOIN_URL,
         headers={"User-Agent": Networking.get_user_agent()},
+        proxies=proxies,
     )
+    _raise_if_rate_limited(res, "Gimkit join page")
     res.raise_for_status()
     return get_jid_from_html(res.text)
 
 
-def get_client_type(jid: str | None = None, session: requests.Session | None = None):
+def get_client_type(
+    jid: str | None = None,
+    session: requests.Session | None = None,
+    proxies: dict | None = None,
+):
     if jid is None:
-        jid = get_jid(session=session)
+        jid = get_jid(session=session, proxies=proxies)
     if not jid:
         raise ValueError("Could not get Gimkit jid")
 
@@ -66,17 +300,30 @@ def get_client_type(jid: str | None = None, session: requests.Session | None = N
     )
 
 
-def check_game(code: int | str, session: requests.Session | None = None):
+def check_game(
+    code: int | str,
+    session: requests.Session | None = None,
+    proxies: dict | None = None,
+):
     client = session or requests
+    proxies = _resolve_proxies(proxies)
     res = client.post(
         GIMKIT_INFO_URL,
         headers=DEFAULT_HEADERS,
         json={"code": code},
+        proxies=proxies,
     )
+    _raise_if_rate_limited(res, "Gimkit game lookup")
 
     data = res.json()
-    if data.get("code") == 404:
+    if isinstance(data, dict) and data.get("code") == 404:
         return False
+    if isinstance(data, dict) and data.get("code") == 429:
+        retry_after = _retry_after_from_headers(getattr(res, "headers", None))
+        raise GimkitRateLimitError(
+            "Gimkit game lookup is rate limited",
+            retry_after=retry_after,
+        )
 
     res.raise_for_status()
     return data
@@ -87,10 +334,12 @@ def get_server_data(
     name: str,
     session: requests.Session | None = None,
     client_type: str | None = None,
+    proxies: dict | None = None,
 ):
     client = session or requests
+    proxies = _resolve_proxies(proxies)
     if client_type is None:
-        client_type = get_client_type(session=session)
+        client_type = get_client_type(session=session, proxies=proxies)
 
     res = client.post(
         GIMKIT_MATCHMAKER_JOIN_URL,
@@ -100,7 +349,9 @@ def get_server_data(
             "name": name,
             "clientType": client_type,
         },
+        proxies=proxies,
     )
+    _raise_if_rate_limited(res, "Gimkit matchmaker join")
     res.raise_for_status()
     return res.json()
 
@@ -376,40 +627,55 @@ class GimkitBot:
 
 
 class GimkitRoom:
-    """Port of Floodia's ``GimkitRoom`` class."""
-
     def __init__(
         self,
         room_code: str,
         session: requests.Session | None = None,
         room_info: dict | None = None,
         heartbeat_interval: float = 25,
+        proxies: dict | None = None,
     ):
         self.room_code = str(room_code)
         self.session = session or requests.Session()
         self.room_info = room_info
         self.heartbeat_interval = heartbeat_interval
+        self.proxies = proxies
         self.bots: list[GimkitBot] = []
 
         if self.room_info is None:
             self.get_room_info()
 
-    def get_room_info(self):
-        info = check_game(self.room_code, session=self.session)
+    def _next_proxies(self):
+        if self.proxies is not None:
+            return self.proxies
+        return Networking.get_proxies()
+
+    def get_room_info(self, proxies: dict | None = None):
+        if proxies is None:
+            proxies = self._next_proxies()
+
+        info = check_game(
+            self.room_code,
+            session=self.session,
+            proxies=proxies,
+        )
         if info is False:
             raise ValueError("Game not found")
 
         self.room_info = info
         return info
 
-    def spawn(self, name: str | None = None):
-        """Spawn one bot and return its ``GimkitBot`` connection."""
+    def spawn(self, name: str | None = None, proxies: dict | None = None):
         name = name or _random_bot_name()
+        if proxies is None:
+            proxies = self._next_proxies()
 
         page_res = self.session.get(
             GIMKIT_JOIN_URL,
             headers={"User-Agent": Networking.get_user_agent()},
+            proxies=proxies,
         )
+        _raise_if_rate_limited(page_res, "Gimkit join page")
         page_res.raise_for_status()
         jid = get_jid_from_html(page_res.text)
         client_type = get_client_type(jid=jid)
@@ -419,12 +685,21 @@ class GimkitRoom:
             name,
             session=self.session,
             client_type=client_type,
+            proxies=proxies,
         )
-        bot = self.connect_to_game(join, name)
+        bot = self.connect_to_game(join, name, proxies=proxies)
         self.bots.append(bot)
         return bot
 
-    def connect_to_game(self, join_response: dict, bot_name: str):
+    def connect_to_game(
+        self,
+        join_response: dict,
+        bot_name: str,
+        proxies: dict | None = None,
+    ):
+        if proxies is None:
+            proxies = self._next_proxies()
+
         server_url = join_response["serverUrl"]
         source = join_response.get("source")
 
@@ -433,12 +708,7 @@ class GimkitRoom:
                 f"{_websocket_url(server_url)}"
                 "/blueboat/?id=&EIO=3&transport=websocket"
             )
-            ws = websocket.create_connection(
-                ws_url,
-                timeout=15,
-                enable_multithread=True,
-                origin="https://www.gimkit.com",
-            )
+            ws = _create_websocket(ws_url, proxies=proxies)
             bot = GimkitBot(ws, bot_name, self.room_code, source="blueboat")
             self.handle_blueboat_connection(bot, join_response)
             return bot
@@ -450,7 +720,9 @@ class GimkitRoom:
             join_id_url,
             headers={"Content-Type": "application/json"},
             json={"intentId": join_response["intentId"]},
+            proxies=proxies,
         )
+        _raise_if_rate_limited(room_res, "Gimkit room join")
         room_res.raise_for_status()
         room = room_res.json()
 
@@ -459,12 +731,7 @@ class GimkitRoom:
             f"/{room['room']['processId']}/{room['room']['roomId']}"
             f"?sessionId={room['sessionId']}"
         )
-        ws = websocket.create_connection(
-            ws_url,
-            timeout=15,
-            enable_multithread=True,
-            origin="https://www.gimkit.com",
-        )
+        ws = _create_websocket(ws_url, proxies=proxies)
         bot = GimkitBot(ws, bot_name, self.room_code, source="matchmaker")
         bot.watch_first_message()
         return bot

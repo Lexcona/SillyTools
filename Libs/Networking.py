@@ -388,24 +388,24 @@ def get_proxies():
         https_proxy = https_proxy.strip()
 
     if not socks5_proxy_list_path:
-        socks5_proxy = config.read("proxies/https", "").strip()
+        socks5_proxy = config.read("proxies/socks5", "").strip()
     else:
         with open(socks5_proxy_list_path, "r") as f:
             socks5_proxy_data = f.readlines()
         socks5_proxy, used_proxies = Libs.General.random_exclude(socks5_proxy_data, used_proxies, True, True)
         socks5_proxy = socks5_proxy.strip()
 
-    if http_proxy.startswith("http://"):
+    if http_proxy and not http_proxy.startswith(("http://", "https://")):
         http_proxy = f"http://{http_proxy}"
 
-    if https_proxy.startswith("https://"):
-        https_proxy = f"https://{http_proxy}"
+    if https_proxy and not https_proxy.startswith(("http://", "https://")):
+        https_proxy = f"https://{https_proxy}"
 
     proxies = {}
 
     if socks5_proxy:
         if socks5_proxy.startswith("socks5://"):
-            socks5_proxy = "socks5h://" + socks5_proxy[8:]
+            socks5_proxy = "socks5h://" + socks5_proxy[len("socks5://"):]
         elif not socks5_proxy.startswith("socks5h://"):
             socks5_proxy = "socks5h://" + socks5_proxy.lstrip(":/")
 
