@@ -1,0 +1,28 @@
+[
+  {
+    "enabled": true,
+    "name": "boykisser-spin",
+    "gif": "Assets/images/boykisser.gif",
+    "sound": "Assets/sounds/boykisser/boykisser-1.ogg",
+    "soundDelayMs": 0,
+    "animation": "spinFade",
+    "introMs": 700,
+    "holdMs": 300,
+    "outroMs": 700,
+    "spinDegrees": 360,
+    "closeOnClick": true
+  },
+  {
+    "enabled": true,
+    "name": "boykisser-fade",
+    "gif": "Assets/images/boykisser.gif",
+    "sound": "Assets/sounds/boykisser/boykisser-2.ogg",
+    "soundDelayMs": 0,
+    "animation": "fade",
+    "introMs": 600,
+    "holdMs": 300,
+    "outroMs": 600,
+    "spinDegrees": 360,
+    "closeOnClick": true
+  }
+]

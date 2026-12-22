@@ -268,4 +268,18 @@ Window {
             onBack: root.closeTool()
         }
     }
+
+    StartupSplash {
+        id: startupSplash
+        gifSource: startupConfig && startupConfig.gif ? ui.imageUrl(startupConfig.gif) : ""
+        soundSource: startupConfig && startupConfig.sound ? ui.assetUrl(startupConfig.sound) : ""
+        soundDelayMs: startupConfig && startupConfig.soundDelayMs !== undefined ? startupConfig.soundDelayMs : 0
+        introDuration: startupConfig && startupConfig.introMs !== undefined ? startupConfig.introMs : 600
+        holdDuration: startupConfig && startupConfig.holdMs !== undefined ? startupConfig.holdMs : 1200
+        outroDuration: startupConfig && startupConfig.outroMs !== undefined ? startupConfig.outroMs : 600
+        animationMode: startupConfig && startupConfig.animation ? startupConfig.animation : "fade"
+        spinDegrees: startupConfig && startupConfig.spinDegrees !== undefined ? startupConfig.spinDegrees : 360
+        closeOnClick: startupConfig && startupConfig.closeOnClick !== undefined ? startupConfig.closeOnClick : false
+        autoStart: startupConfig ? startupConfig.enabled !== false : false
+    }
 }
